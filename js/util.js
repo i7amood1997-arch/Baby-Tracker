@@ -29,10 +29,11 @@ window.BT = window.BT || {};
     month: ['شهر', 'شهران', 'أشهر', 'شهرًا'],
     year: ['سنة', 'سنتان', 'سنوات', 'سنة'],
     measure: ['قياس', 'قياسان', 'قياسات', 'قياسًا'],
+    nap: ['قيلولة', 'قيلولتان', 'قيلولات', 'قيلولة'],
   };
   function plural(n, unit, solo) {
     const f = U[unit];
-    if (n === 1) return solo ? f[0] + (unit === 'year' ? ' واحدة' : ' واحد') : f[0];
+    if (n === 1) return solo ? f[0] + (unit === 'year' || unit === 'nap' ? ' واحدة' : ' واحد') : f[0];
     if (n === 2) return f[1];
     const r = n % 100;
     if (r >= 3 && r <= 10) return num(n) + ' ' + f[2];
@@ -169,6 +170,19 @@ window.BT = window.BT || {};
     sparkle: '<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
     swap: '<path d="M7 7.5h12l-3.5-3.5M17 16.5H5l3.5 3.5"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>',
+    breast: '<path d="M4 9.5c0 5 3.6 9 8 9s8-4 8-9"/><circle cx="12" cy="13.5" r="1.6"/><path d="M8 5.5c1.2-1 2.6-1.5 4-1.5s2.8.5 4 1.5"/>',
+    bowl: '<path d="M3.5 11.5h17a8.5 8 0 0 1-17 0z"/><path d="M9 8c0-1.6 1.5-1.6 1.5-3.2M13.5 8c0-1.6 1.5-1.6 1.5-3.2"/>',
+    pump: '<path d="M7 3.5h10l-3 4.5h-4z"/><path d="M9.5 8h5v11a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z"/><path d="M9.5 13h2.5"/>',
+    smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0"/><path d="M9 9.8v.2M15 9.8v.2"/>',
+    cry: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16a4.5 4.5 0 0 1 7 0"/><path d="M8.5 9.5l1.5 1M15.5 9.5l-1.5 1"/><path d="M8.6 12.6c0 .9-.5 1.6-1.1 1.6"/>',
+    thermo: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
+    pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.2 8.3l5.6 7.4"/>',
+    bath: '<path d="M3 12h18v1.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 13.5z"/><path d="M6 12V6.5a2 2 0 0 1 3.8-.9M7 19l-1 2M17 19l1 2"/>',
+    tummy: '<path d="M3 18h18"/><circle cx="6.5" cy="12" r="2.5"/><path d="M9 14h7.5a3 3 0 0 1 3 3v1"/><path d="M12 14l-1.5-3"/>',
+    play: '<path d="M8 5.5v13l10-6.5z"/>',
+    pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+    stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   };
   const icon = (n, cls = '') => '<svg class="ic ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || '') + '</svg>';
 

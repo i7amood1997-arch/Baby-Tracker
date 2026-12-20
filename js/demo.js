@@ -50,5 +50,53 @@ window.BT = window.BT || {};
     });
     return out;
   }
-  BT.demo = { make, growth };
+  /* Sample daily logs for the last three days (only what has already happened).
+     Times are "HH:MM" on that day; a sleep can run past midnight. */
+  const DAY_PLAN = {
+    'demo-layan': [
+      ['sleep', '00:00', '02:10', { kind: 'night' }], ['breast', '02:15', 0, { right: 12, left: 8, lastSide: 'l' }],
+      ['diaper', '02:40', 0, { kind: 'wet' }], ['sleep', '02:45', '06:30', { kind: 'night' }],
+      ['breast', '06:40', 0, { right: 10, left: 14, lastSide: 'l' }], ['diaper', '07:00', 0, { kind: 'both', color: 'yellow', texture: 'soft' }],
+      ['sleep', '08:30', '09:40', { kind: 'nap' }], ['breast', '09:50', 0, { right: 15, left: 9, lastSide: 'r' }],
+      ['tummy', '10:30', '10:36', {}], ['diaper', '11:00', 0, { kind: 'wet' }], ['bottle', '12:30', 0, { amount: 90, milk: 'breast' }],
+      ['sleep', '13:00', '14:20', { kind: 'nap' }], ['mood', '14:40', 0, { mood: 'happy' }], ['diaper', '14:45', 0, { kind: 'wet' }],
+      ['breast', '15:30', 0, { right: 11, left: 11, lastSide: 'l' }], ['sleep', '16:30', '17:10', { kind: 'nap' }], ['tummy', '17:20', '17:27', {}],
+      ['diaper', '18:00', 0, { kind: 'dirty', color: 'yellow', texture: 'liquid' }], ['breast', '18:45', 0, { right: 13, left: 10, lastSide: 'l' }],
+      ['bath', '19:30', 0, {}], ['diaper', '20:00', 0, { kind: 'wet' }], ['breast', '20:45', 0, { right: 14, left: 12, lastSide: 'r' }],
+      ['sleep', '21:15', '23:59', { kind: 'night' }],
+    ],
+    'demo-yousif': [
+      ['sleep', '00:00', '06:45', { kind: 'night' }], ['diaper', '07:00', 0, { kind: 'wet' }],
+      ['solid', '07:30', 0, { food: 'لبنة وخبز', amount: 'نصف رغيف', reaction: 'liked' }], ['mood', '10:00', 0, { mood: 'happy' }],
+      ['diaper', '11:00', 0, { kind: 'dirty', color: 'brown', texture: 'formed' }], ['solid', '12:30', 0, { food: 'رز ودجاج', amount: 'صحن صغير', reaction: 'ok' }],
+      ['sleep', '13:30', '15:00', { kind: 'nap' }], ['solid', '16:00', 0, { food: 'موز', reaction: 'liked' }], ['diaper', '16:30', 0, { kind: 'wet' }],
+      ['solid', '19:00', 0, { food: 'شوربة عدس', amount: '٤ ملاعق', reaction: 'disliked' }], ['bath', '19:45', 0, {}],
+      ['diaper', '20:15', 0, { kind: 'wet' }], ['sleep', '20:30', '23:59', { kind: 'night' }],
+    ],
+  };
+  function days(babies) {
+    const out = [], now = Date.now();
+    babies.forEach((b) => {
+      const plan = DAY_PLAN[b.id];
+      if (!plan) return;
+      for (let back = 2; back >= 0; back--) {
+        const base = BT.today(); base.setDate(base.getDate() - back);
+        const key = BT.ymd(base), at = (hm, j) => { const [h, m] = hm.split(':').map(Number); return new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m + j).getTime(); };
+        const events = [];
+        plan.forEach(([type, start, end, extra], i) => {
+          const j = ((i * 7 + back * 13) % 11) - 5; // small day-to-day variation, in minutes
+          const t = at(start, start === '00:00' ? 0 : j);
+          const e = end ? (end === '23:59' ? at('23:59', 0) + 60e3 : at(end, j)) : null;
+          if ((e || t) > now || t < BT.parseYmd(b.birthDate).getTime()) return;
+          const ev = { id: 'demo-e-' + b.id.slice(5) + '-' + key + '-' + i, type, t, note: '', ...extra };
+          if (e) ev.end = e;
+          if (type === 'breast') { ev.left *= 60; ev.right *= 60; ev.end = t + ev.left * 1000 + ev.right * 1000; }
+          events.push(ev);
+        });
+        if (events.length) out.push({ id: b.id + '_' + key, babyId: b.id, date: key, events, demo: true });
+      }
+    });
+    return out;
+  }
+  BT.demo = { make, growth, days };
 })(window.BT);
