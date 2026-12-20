@@ -214,6 +214,7 @@ window.BT = window.BT || {};
     if (ui.sel && !inRange.some((p) => p.id === ui.sel)) ui.sel = null;
 
     function draw() {
+      if (!el.isConnected) { if (chartObs) chartObs.disconnect(); return; }
       const W = Math.max(280, el.clientWidth), H = Math.round(Math.min(360, Math.max(260, W * 0.62)));
       const pr = 40, pl = 26, pt = 10, pb = 28;
       const days = []; for (let d = 0; d <= D; d += Math.max(1, Math.round(D / 90))) days.push(d);
@@ -266,7 +267,7 @@ window.BT = window.BT || {};
         if (Math.abs(X(best.r.day) - x) < 36) { ui.sel = best.id; draw(); }
       };
       const sel = inRange.find((p) => p.id === ui.sel) || inRange[inRange.length - 1];
-      $('#g-read').textContent = sel
+      const rd = $('#g-read'); if (rd) rd.textContent = sel
         ? BT.fmtDate(BT.parseYmd(sel.date)) + ' · ' + fmtVal(key, sel.value) + ' ' + m.unit + ' · ' + pctLabel(sel.r.pc)
         : '';
     }

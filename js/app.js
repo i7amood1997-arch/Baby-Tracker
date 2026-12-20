@@ -9,7 +9,7 @@
   const DEFAULTS = { id: 'settings', digits: 'latn', hijri: true, theme: 'auto', activeBabyId: null };
   const state = BT.state = { babies: [], growth: [], days: [], timers: [], settings: { ...DEFAULTS } };
   const ui = { tab: 'home', draft: null, step: 0, editingId: null, welcome: false };
-  const TABS = ['home', 'log', 'growth', 'expect', 'health'];
+  const TABS = ['home', 'log', 'patterns', 'growth', 'expect', 'health'];
 
   const active = () => state.babies.find((b) => b.id === state.settings.activeBabyId) || state.babies[0] || null;
   const sortBabies = () => state.babies.sort((a, b) => (a.birthDate < b.birthDate ? 1 : -1)); // youngest first
@@ -35,6 +35,7 @@
   function toast(msg) {
     const el = $('#toast');
     el.textContent = msg;
+    BT.fixDigits(el);
     el.classList.add('show');
     clearTimeout(toastT);
     toastT = setTimeout(() => el.classList.remove('show'), 2800);
@@ -52,6 +53,7 @@
     const L = layer();
     L.innerHTML = '<div class="scrim" data-close></div>' + html;
     L.classList.add('open');
+    BT.fixDigits(L);
     document.body.style.overflow = 'hidden';
     const f = L.querySelector('[autofocus]') || L.querySelector('input,button:not([data-close]),select');
     if (f && !opts.noFocus) setTimeout(() => f.focus({ preventScroll: true }), 30);
@@ -513,13 +515,15 @@
       nav.hidden = true;
       app.classList.add('bare');
       app.innerHTML = welcomeView();
+      BT.fixDigits(app);
       $('#start').onclick = () => openBabyForm();
       $('#try-demo').onclick = loadDemo;
       return;
     }
     nav.hidden = false;
     app.classList.remove('bare');
-    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : comingView(ui.tab, b);
+    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : comingView(ui.tab, b);
+    if (ui.tab === 'patterns') BT.insights.mount(b);
     if (ui.tab === 'growth') BT.growth.mount(b);
     if (ui.tab === 'log') BT.log.mount(b);
     if (ui.tab === 'home') {
@@ -529,11 +533,12 @@
       $('#q-diaper').onclick = () => BT.log.quickDiaper(b);
     }
     const qm = $('#q-measure'); if (qm) qm.onclick = () => BT.growth.openForm(b);
-    $$('#nav a').forEach((a) => (a.getAttribute('href') === '#' + ui.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    $$('#nav a').forEach((a) => (a.getAttribute('href') === '#' + (ui.tab === 'patterns' ? 'log' : ui.tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     const sw = $('#switch'); if (sw) sw.onclick = openSwitcher;
     $('#open-settings').onclick = openSettings;
     const ea = $('#edit-active'); if (ea) ea.onclick = () => openBabyForm(b.id);
     $$('[data-soon]').forEach((x) => (x.onclick = () => toast('هذه الميزة قيد الإعداد وستتوفر قريبًا.')));
+    BT.fixDigits(app);
     if (!keepLayer && !layer().classList.contains('open')) document.title = 'نَمَا · ' + b.name;
   }
 

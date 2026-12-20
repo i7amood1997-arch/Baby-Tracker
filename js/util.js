@@ -145,6 +145,22 @@ window.BT = window.BT || {};
     return t === '' ? null : Number(t);
   }
 
+  // Make every digit in visible text follow the numerals setting (fixed sentences
+  // are written with Arabic-Indic digits; values may arrive with either kind).
+  function fixDigits(root) {
+    if (!root || !document.createTreeWalker) return;
+    const arab = (BT.state && BT.state.settings.digits) === 'arab';
+    const re = arab ? /[0-9]/ : /[٠-٩]/;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while (w.nextNode()) if (re.test(w.currentNode.nodeValue)) nodes.push(w.currentNode);
+    nodes.forEach((n) => {
+      n.nodeValue = arab
+        ? n.nodeValue.replace(/\d/g, (d) => AR[d]).replace(/([٠-٩])\.(?=[٠-٩])/g, '$1٫')
+        : n.nodeValue.replace(/[٠-٩]/g, (c) => AR.indexOf(c)).replace(/(\d)٫(?=\d)/g, '$1.');
+    });
+  }
+
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
   /* ---------- Icons: inline SVG line icons (stroke follows currentColor) ---------- */
@@ -206,6 +222,6 @@ window.BT = window.BT || {};
 
   Object.assign(BT, {
     esc, num, dec, plural, pad, today, ymd, parseYmd, addMonths, diff, dayDiff, agePhrase,
-    isF, g, isPreterm, toNum, correctedBirth, ageInfo, fmtDate, fmtDay, fmtHijri, fmtTime, uid, icon, avatar, PRETERM,
+    isF, g, isPreterm, toNum, fixDigits, correctedBirth, ageInfo, fmtDate, fmtDay, fmtHijri, fmtTime, uid, icon, avatar, PRETERM,
   });
 })(window.BT);

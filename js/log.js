@@ -475,7 +475,7 @@ window.BT = window.BT || {};
     const prev = BT.ymd(new Date(t0 - 864e5)), next = BT.ymd(new Date(t0 + 864e5 + 3600e3));
     const stat = (l, v, s) => '<div class="stat"><small>' + l + '</small><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
     return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>السجل اليومي</h1>' +
+      '<div class="page-title"><h1>السجل اليومي</h1>' + viewSeg('log') +
       '<div class="daynav"><button class="icon-btn" id="d-prev" aria-label="اليوم السابق"' + (prev < b.birthDate ? ' disabled' : '') + '>' + icon('back') + '</button>' +
       '<b>' + esc(dayLabel(key)) + '</b>' +
       '<button class="icon-btn" id="d-next" aria-label="اليوم التالي"' + (key >= todayKey ? ' disabled' : '') + '>' + icon('chevron') + '</button></div></div></div></header>' +
@@ -514,6 +514,10 @@ window.BT = window.BT || {};
     e.detail.setRows('#tl', eventsOn(b, vui.day).map((x) => ({ 'الوقت': clock(x.t), 'النوع': TYPES[x.type].label, 'التفاصيل': describe(b, x).replace(/&[a-z#0-9]+;/g, ''), 'ملاحظة': x.note || '' })));
   });
 
+  // Switch between the day view and the patterns view (both under the السجل tab)
+  const viewSeg = (on) => '<nav class="seg band-seg" aria-label="عرض السجل">' + [['log', 'اليوم'], ['patterns', 'الأنماط']]
+    .map(([h, t]) => '<a href="#' + h + '"' + (on === h ? ' aria-current="page"' : '') + '>' + t + '</a>').join('') + '</nav>';
+
   /* ---------- Lifecycle helpers used by app.js ---------- */
   async function removeBaby(id) {
     for (const d of st().days.filter((x) => x.babyId === id)) { try { await BT.store.remove('days', d.id); } catch (e) { /* continue */ } }
@@ -523,5 +527,5 @@ window.BT = window.BT || {};
   }
   const snap = () => (fui.draft ? { type: fui.type, editId: fui.editId, draft: fui.draft } : null);
 
-  BT.log = { TYPES, view, mount, homeToday, bindTimers, quickFeed, quickSleep, quickDiaper, openForm, openAdd, removeBaby, snap, timerOf, lastOf, eventsOn, eventsSince, dur, clock, describe };
+  BT.log = { TYPES, viewSeg, view, mount, homeToday, bindTimers, quickFeed, quickSleep, quickDiaper, openForm, openAdd, removeBaby, snap, timerOf, lastOf, eventsOn, eventsSince, dur, clock, describe };
 })(window.BT);

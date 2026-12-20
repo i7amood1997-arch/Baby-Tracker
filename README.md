@@ -16,7 +16,11 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
   pumping, mood, crying, temperature, medicine, bath, tummy time. Timers keep running when
   the app is closed. Day-by-day timeline with filters, edit/delete, and safety notes
   (fever, stool colour, allergy signs). Home shows live "today" tiles and quick logging.
-- [ ] Stage 4 – Insights and patterns
+- [x] **Stage 4 – Insights and patterns:** الأنماط view under السجل with a key finding,
+  average day (last 7 completed days vs the week before), plain-language observations
+  (longest sleep stretch, bedtime, nap trend, total sleep / feeds / wet diapers against
+  typical ranges for the age, crying pattern, new foods), a sleep timeline, daily trend
+  bars for 7/14/30 days, and Sunday–Saturday weekly summaries.
 - [ ] Stage 5 – What to expect and milestones
 - [ ] Stage 6 – Health (Bahrain MOH vaccination schedule)
 - [ ] Stage 7 – Reminders, journal, backup, PWA, final polish
@@ -31,6 +35,8 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
   `anthro` repository; do not edit by hand)
 - `js/growth.js` – growth calculations (LMS → z-score → percentile), النمو tab, chart, form
 - `js/log.js` – daily log: timers, entry forms, timeline (السجل), today tiles, quick actions
+- `js/data/norms.js` – typical ranges for sleep, feeds and wet diapers (with sources)
+- `js/insights.js` – patterns view: statistics, observations, sleep timeline, trend bars
 - `js/demo.js` – sample babies and measurements (flagged `demo: true`)
 - `js/app.js` – screens, forms, settings, router
 
