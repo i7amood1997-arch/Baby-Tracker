@@ -269,6 +269,53 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .splash { min-height: 100vh; display: grid; place-items: center; background: var(--band); color: var(--band-ink); text-align: center; font-size: 15px; }
 .splash b { display: block; font-size: 34px; }
 
+
+/* ---------- Growth (Stage 2) ---------- */
+:root { --warn: light-dark(#8a4b00, #ffc685); --warn-soft: light-dark(#fff1dc, #3a2a14); }
+.g-tabs { margin-top: 20px; }
+.g-top { display: grid; gap: 14px; }
+.g-sum { background: var(--card); border-radius: var(--r); padding: 18px; }
+.g-sum.empty p { color: var(--muted); margin-top: 6px; }
+.g-k { color: var(--muted); font-size: 15px; font-weight: 500; }
+.g-v { font-size: 18px; color: var(--muted); display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.g-v b { font-size: 44px; line-height: 1.15; color: var(--ink); font-weight: 700; }
+.pc-pill { align-self: center; font-size: 14px; font-weight: 600; padding: 3px 12px; border-radius: 999px; background: var(--sage-soft); color: var(--sage); }
+.g-when { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.g-status { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 500; }
+.g-status.ok::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--sage); margin-inline-end: 8px; vertical-align: 2px; }
+.g-status.warn { color: var(--warn); }
+.note.warn { background: var(--warn-soft); margin-top: 12px; }
+.note.warn .ic { color: var(--warn); }
+.chart-card { padding: 14px 12px 12px; }
+.chart-card .range { margin-bottom: 8px; }
+.chart-card .range button { font-size: 14px; min-height: 40px; padding: 0 4px; }
+.readout { min-height: 24px; font-size: 14px; font-weight: 500; padding: 0 4px; }
+.chart { width: 100%; min-height: 260px; touch-action: manipulation; }
+.chart svg { display: block; cursor: pointer; }
+.chart .gl { stroke: var(--line); stroke-width: 1; }
+.chart .gl.v { stroke-dasharray: 2 4; }
+.chart .tk { fill: var(--muted); font: 500 11.5px var(--font); }
+.chart .tk.pc { fill: var(--sage); font-weight: 600; }
+.chart .b-out { fill: var(--sage); opacity: .12; }
+.chart .b-in { fill: var(--sage); opacity: .16; }
+.chart .pl { fill: none; stroke: var(--sage); stroke-width: 1; opacity: .55; }
+.chart .pl.med { stroke-width: 1.6; opacity: .9; stroke-dasharray: 5 4; }
+.chart .kid { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2.5; }
+.chart .dot.on { stroke: var(--bg); stroke-width: 3; }
+.chart-cap { color: var(--muted); font-size: 13px; text-align: center; margin-top: 4px; }
+.row.hist { align-items: flex-start; }
+.row.hist > .ic { margin-top: 4px; }
+.vchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.vchip { font-size: 14px; background: var(--bg); border-radius: 10px; padding: 3px 10px; }
+.vchip span { color: var(--muted); }
+.vchip i { font-style: normal; color: var(--sage); font-weight: 600; font-size: 13px; }
+.link { color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: none; padding: 8px 0; }
+.facts.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.facts.g3 .fact b { font-size: 22px; }
+.facts.g3 .fact small + b + small { margin-top: 2px; font-size: 12.5px; }
+@media (max-width: 380px) { .facts.g3 .fact { padding: 12px 10px; } .facts.g3 .fact b { font-size: 19px; } }
+
 @media (min-width: 900px) {
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
 }

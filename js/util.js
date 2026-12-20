@@ -28,6 +28,7 @@ window.BT = window.BT || {};
     week: ['أسبوع', 'أسبوعان', 'أسابيع', 'أسبوعًا'],
     month: ['شهر', 'شهران', 'أشهر', 'شهرًا'],
     year: ['سنة', 'سنتان', 'سنوات', 'سنة'],
+    measure: ['قياس', 'قياسان', 'قياسات', 'قياسًا'],
   };
   function plural(n, unit, solo) {
     const f = U[unit];
@@ -118,6 +119,12 @@ window.BT = window.BT || {};
     try { return num(new Intl.DateTimeFormat('ar-BH-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)); }
     catch (e) { return num(ymd(d)); }
   }
+  // Day and month only when it is this year, e.g. "١٧ ديسمبر"
+  function fmtDay(d) {
+    if (d.getFullYear() !== today().getFullYear()) return fmtDate(d);
+    try { return num(new Intl.DateTimeFormat('ar-BH-u-nu-latn', { day: 'numeric', month: 'long' }).format(d)); }
+    catch (e) { return num(ymd(d)); }
+  }
   function fmtHijri(d) {
     try { return num(new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)); }
     catch (e) { return ''; }
@@ -129,6 +136,12 @@ window.BT = window.BT || {};
     const p = h < 12 ? 'صباحًا' : 'مساءً';
     h = h % 12 || 12;
     return num(h + ':' + m[2]) + ' ' + p;
+  }
+
+  // Parse a typed number; accepts Arabic-Indic digits and the Arabic decimal mark. '' → null
+  function toNum(v) {
+    const t = String(v ?? '').replace(/[٠-٩]/g, (c) => AR.indexOf(c)).replace(/[٫,]/g, '.').trim();
+    return t === '' ? null : Number(t);
   }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -179,6 +192,6 @@ window.BT = window.BT || {};
 
   Object.assign(BT, {
     esc, num, dec, plural, pad, today, ymd, parseYmd, addMonths, diff, dayDiff, agePhrase,
-    isF, g, isPreterm, correctedBirth, ageInfo, fmtDate, fmtHijri, fmtTime, uid, icon, avatar, PRETERM,
+    isF, g, isPreterm, toNum, correctedBirth, ageInfo, fmtDate, fmtDay, fmtHijri, fmtTime, uid, icon, avatar, PRETERM,
   });
 })(window.BT);
