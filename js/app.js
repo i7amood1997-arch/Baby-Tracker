@@ -1,0 +1,548 @@
+/* نَمَا — Stage 1: app shell, onboarding, baby profiles, home, settings. */
+(function (BT) {
+  'use strict';
+  const { esc, num, dec, icon, avatar, g } = BT;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* ---------- State ---------- */
+  const DEFAULTS = { id: 'settings', digits: 'latn', hijri: true, theme: 'auto', activeBabyId: null };
+  const state = BT.state = { babies: [], settings: { ...DEFAULTS } };
+  const ui = { tab: 'home', draft: null, step: 0, editingId: null, welcome: false };
+  const TABS = ['home', 'log', 'growth', 'expect', 'health'];
+
+  const active = () => state.babies.find((b) => b.id === state.settings.activeBabyId) || state.babies[0] || null;
+  const sortBabies = () => state.babies.sort((a, b) => (a.birthDate < b.birthDate ? 1 : -1)); // youngest first
+
+  async function saveSettings(patch) {
+    Object.assign(state.settings, patch);
+    applyTheme();
+    try { await BT.store.put('meta', state.settings); } catch (e) { /* toast already shown */ }
+  }
+
+  /* ---------- Theme: "auto" leaves the viewer's own theme in charge ---------- */
+  const root = document.documentElement;
+  const viewerTheme = root.getAttribute('data-theme');
+  function applyTheme() {
+    const t = state.settings.theme;
+    if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
+    else if (viewerTheme) root.setAttribute('data-theme', viewerTheme);
+    else root.removeAttribute('data-theme');
+  }
+
+  /* ---------- Toast ---------- */
+  let toastT;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+  BT.store.onError((e) => {
+    toast(e && e.code === 'quota_exceeded' ? 'المساحة المتاحة ممتلئة، لم يُحفظ التغيير.' : 'تعذّر الحفظ. حاولوا مرة أخرى.');
+  });
+
+  /* ---------- Layer: bottom sheets and dialogs ---------- */
+  const layer = () => $('#layer');
+  let lastFocus = null, onClose = null;
+  function openLayer(html, opts = {}) {
+    lastFocus = document.activeElement;
+    onClose = opts.onClose || null;
+    const L = layer();
+    L.innerHTML = '<div class="scrim" data-close></div>' + html;
+    L.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    const f = L.querySelector('[autofocus]') || L.querySelector('input,button:not([data-close]),select');
+    if (f && !opts.noFocus) setTimeout(() => f.focus({ preventScroll: true }), 30);
+  }
+  function closeLayer() {
+    const L = layer();
+    if (!L.classList.contains('open')) return;
+    L.classList.remove('open');
+    L.innerHTML = '';
+    document.body.style.overflow = '';
+    const cb = onClose; onClose = null;
+    if (cb) cb();
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+  function sheet({ id, title, body, foot = '', top = '' }) {
+    return '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="' + id + '-t">' +
+      '<div class="grab"></div><div class="sheet-h"><h2 id="' + id + '-t">' + title + '</h2>' +
+      '<button class="icon-btn" data-close aria-label="إغلاق">' + icon('close') + '</button></div>' +
+      top + '<div class="sheet-b">' + body + '</div>' + (foot ? '<div class="sheet-f">' + foot + '</div>' : '') + '</div>';
+  }
+  // Built-in confirm (the browser's confirm() is blocked when embedded)
+  function confirmDlg({ title, text, ok, danger }) {
+    return new Promise((resolve) => {
+      let answered = false;
+      openLayer('<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t">' +
+        '<h2 id="dlg-t">' + title + '</h2><p>' + text + '</p>' +
+        '<div class="btn-row"><button class="btn ' + (danger ? 'danger' : '') + '" id="dlg-ok">' + ok + '</button>' +
+        '<button class="btn soft" data-close id="dlg-no" autofocus>إلغاء</button></div></div>',
+        { onClose: () => { if (!answered) resolve(false); } });
+      $('#dlg-ok').onclick = () => { answered = true; closeLayer(); resolve(true); };
+    });
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLayer(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && layer().classList.contains('open')) { e.preventDefault(); closeLayer(); }
+    if (e.key === 'Tab' && layer().classList.contains('open')) { // keep focus inside the open layer
+      const f = $$('button,input,select,a[href],label[tabindex]', layer()).filter((x) => !x.disabled && x.offsetParent);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ---------- Shared pieces ---------- */
+  const brandMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor" opacity=".14"/>' +
+    '<path d="M16 25V14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M16 16c-1-5-5-7-9-6 0 4 3.5 7 9 6zM16 13.5c1-4.5 4.5-6.5 8.5-5.5 0 4-3.5 6.5-8.5 5.5z" fill="currentColor"/></svg>';
+
+  function topBar(b) {
+    return '<div class="bar">' +
+      '<div class="brand">' + brandMark + '<span>نَمَا</span></div>' +
+      (b ? '<button class="chip" id="switch" aria-label="تبديل الطفل، الحالي: ' + esc(b.name) + '"><span class="av">' + avatar(b) + '</span><span>' + esc(b.name) + '</span>' + icon('swap') + '</button>' : '') +
+      '<button class="icon-btn" id="open-settings" aria-label="الإعدادات">' + icon('settings') + '</button></div>';
+  }
+
+  const disclaimer = '<p class="disclaimer">' + icon('info') +
+    '<span>نَمَا دليل يساعد الوالدين على المتابعة، ولا يغني عن استشارة طبيب الأطفال. في الحالات الطارئة اتصلوا بالرقم <b dir="ltr">' + '999' + '</b>.</span></p>';
+
+  /* ---------- Home ---------- */
+  function ring(p) {
+    const r = 46, c = 2 * Math.PI * r;
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="' + r + '" fill="none" stroke-width="5"/>' +
+      '<circle class="ring-fill" cx="50" cy="50" r="' + r + '" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) +
+      '" stroke-dashoffset="' + (c * (1 - p)).toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
+  }
+
+  function nextLine(b, a) {
+    const verb = g(b, 'يُكمل', 'تُكمل');
+    const what = a.nextMonth === 1 ? g(b, 'شهره الأول', 'شهرها الأول')
+      : a.nextMonth === 12 ? g(b, 'عامه الأول', 'عامها الأول')
+      : a.nextMonth < 24 ? BT.plural(a.nextMonth, 'month', true)
+      : (a.nextMonth % 12 === 0 ? '' : BT.plural(Math.floor(a.nextMonth / 12), 'year') + ' و') + (a.nextMonth % 12 === 0
+          ? BT.plural(a.nextMonth / 12, 'year', true) : BT.plural(a.nextMonth % 12, 'month'));
+    if (a.daysToNext <= 0) return verb + ' اليوم ' + what;
+    return verb + ' ' + what + ' بعد ' + BT.plural(a.daysToNext, 'day', true);
+  }
+
+  function homeView(b) {
+    const a = BT.ageInfo(b);
+    const born = BT.fmtDate(a.birth) + (state.settings.hijri ? ' · ' + BT.fmtHijri(a.birth) : '');
+    const time = b.birthTime ? ' · ' + BT.fmtTime(b.birthTime) : '';
+    const corrected = a.useCorrected
+      ? '<div class="wrap"><div class="corrected">' + icon('sparkle') + '<div><small>العمر المصحَّح (' + g(b, 'وُلد', 'وُلدت') + ' في الأسبوع ' + num(b.gaWeeks) + ')</small>' +
+        '<b>' + esc(a.correctedPhrase) + '</b><small>نعتمده لمتابعة النمو والتطور حتى عمر سنتين.</small></div></div></div>'
+      : '';
+    const quick = [['bottle', 'رضاعة'], ['moon', 'نوم'], ['drop', 'حفاض'], ['ruler', 'قياس']];
+    const tiles = [['آخر رضعة', '—'], ['النوم اليوم', '—'], ['الحفاضات', '—']];
+    const facts = [
+      ['الوزن', b.weight, 'كغ', 2], ['الطول', b.length, 'سم', 1], ['محيط الرأس', b.head, 'سم', 1],
+    ];
+    return '' +
+      '<header class="band"><div class="wrap">' + topBar(b) +
+      '<div class="hero"><div class="ring">' + ring(a.monthProgress) + '<div class="av">' + avatar(b) + '</div></div>' +
+      '<div><p class="age-label">عمر ' + esc(b.name) + ' اليوم</p>' +
+      '<h1 class="age">' + esc(a.phrase) + '</h1>' +
+      '<p class="born">' + g(b, 'وُلد', 'وُلدت') + ' في ' + esc(born) + esc(time) + '</p>' +
+      '<p class="next">' + icon('sparkle') + esc(nextLine(b, a)) + '</p>' +
+      (b.demo ? '<br><span class="demo-tag">بيانات تجريبية</span>' : '') + '</div></div>' +
+      '</div></header>' + corrected +
+      '<main class="wrap">' +
+      '<section class="sec" aria-labelledby="q-h"><div class="sec-h"><h2 id="q-h">سجّل بسرعة</h2><small>بلمسة واحدة</small></div>' +
+      '<div class="quick">' + quick.map(([i, t]) => '<button class="q" data-soon>' + '<span class="soon">قريبًا</span>' + icon(i) + t + '</button>').join('') + '</div></section>' +
+      '<div class="home-grid">' +
+      '<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">اليوم</h2><small>' + esc(BT.fmtDate(a.now)) + '</small></div>' +
+      '<div class="tiles">' + tiles.map(([l, v]) => '<div class="tile"><small>' + l + '</small><b>' + v + '</b></div>').join('') + '</div>' +
+      '<p class="hint" style="color:var(--muted);font-size:14px;margin-top:10px">' + 'سيظهر هنا ملخص يوم ' + esc(b.name) + ' عندما تبدؤون التسجيل.' + '</p></section>' +
+      '<section class="sec" aria-labelledby="x-h"><a class="teaser" href="#expect" style="text-decoration:none;color:inherit">' +
+      '<div><h2 id="x-h">ماذا تتوقعون هذا الشهر؟</h2><p>مهارات ' + esc(b.name) + ' المتوقعة، واحتياجات النوم والرضاعة، ومتى تستشيرون الطبيب.</p></div>' +
+      leafArt() + '</a></section>' +
+      '</div>' +
+      '<section class="sec" aria-labelledby="b-h"><div class="sec-h"><h2 id="b-h">عند الولادة</h2>' +
+      '<button class="btn ghost" style="min-height:40px;padding:0 14px;font-size:15px" id="edit-active">' + icon('edit') + 'تعديل</button></div>' +
+      '<div class="facts">' +
+      facts.map(([l, v, u, p]) => '<div class="fact"><small>' + l + '</small><b>' + (v ? dec(v, p) + '<span>' + u + '</span>' : '<span style="margin:0">لم يُسجَّل</span>') + '</b></div>').join('') +
+      '<div class="fact"><small>مدة الحمل</small><b>' + num(b.gaWeeks || 40) + '<span>' + (BT.isPreterm(b) ? 'أسبوعًا · مبكّر' : 'أسبوعًا') + '</span></b></div>' +
+      '</div></section>' +
+      disclaimer + '</main>';
+  }
+
+  function leafArt() {
+    return '<svg class="leaf" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="var(--bg)"/>' +
+      '<path d="M40 62V34" stroke="var(--sage)" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<path d="M40 40c-2-10-10-14-18-12 0 8 7 14 18 12z" fill="var(--sage)"/>' +
+      '<path d="M40 34c2-9 9-13 17-11 0 8-7 13-17 11z" fill="var(--sage)" opacity=".7"/></svg>';
+  }
+
+  /* ---------- Placeholder tabs ---------- */
+  const COMING = {
+    log: { title: 'السجل اليومي', sub: 'كل ما يخص يوم طفلكم في مكان واحد', icon: 'log',
+      items: ['الرضاعة الطبيعية بمؤقت لكل جهة، والرضّاعة بالمليلتر، والأطعمة الصلبة', 'النوم: القيلولة ونوم الليل بمؤقت يعمل حتى لو أُغلق التطبيق', 'الحفاضات، والمزاج، والحرارة، والأدوية، ووقت البطن'] },
+    growth: { title: 'النمو', sub: 'الوزن والطول ومحيط الرأس', icon: 'growth',
+      items: ['منحنيات منظمة الصحة العالمية للأولاد والبنات حتى ٣٦ شهرًا', 'المئين الحالي بلغة واضحة ومطمئنة', 'تنبيه لطيف عند تغيّر كبير يستحق زيارة الطبيب'] },
+    expect: { title: 'ماذا أتوقع', sub: 'دليل لكل أسبوع ثم لكل شهر', icon: 'expect',
+      items: ['المهارات الحركية واللغوية والاجتماعية المتوقعة لكل عمر', 'ما القادم: التسنين، بدء الطعام، طفرات النمو', 'قائمة إنجازات تسجّلون فيها التاريخ والصورة'] },
+    health: { title: 'الصحة', sub: 'التطعيمات والزيارات والأسنان', icon: 'health',
+      items: ['جدول التطعيمات الوطني في مملكة البحرين مع المواعيد المستحقة', 'زيارات الطبيب والأسئلة التي تريدون طرحها', 'بطاقة الحالات الطارئة والاتصال بالرقم 999'] },
+  };
+  function comingView(tab, b) {
+    const c = COMING[tab];
+    return '<header class="band"><div class="wrap">' + topBar(b) +
+      '<div class="page-title"><h1>' + c.title + '</h1><p>' + c.sub + '</p></div></div></header>' +
+      '<main class="wrap"><section class="sec coming">' +
+      '<div class="art">' + comingArt(c.icon) + '</div>' +
+      '<h2>نجهّز هذا القسم</h2><p>سيكون متاحًا قريبًا، وسيعمل مع ملف ' + esc(b.name) + ' مباشرة.</p>' +
+      '<ul class="list">' + c.items.map((t) => '<li>' + icon('check') + '<span>' + num(t) + '</span></li>').join('') + '</ul>' +
+      '</section>' + disclaimer + '</main>';
+  }
+  function comingArt(name) {
+    return '<svg viewBox="0 0 168 120" aria-hidden="true"><ellipse cx="84" cy="108" rx="62" ry="8" fill="var(--card2)"/>' +
+      '<rect x="34" y="14" width="100" height="86" rx="26" fill="var(--sage-soft)"/>' +
+      '<g transform="translate(60 33) scale(2)" fill="none" stroke="var(--sage)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      icon(name).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g></svg>';
+  }
+
+  /* ---------- Welcome (first run) ---------- */
+  function welcomeView() {
+    return '<section class="welcome"><div class="art">' + welcomeArt() + '</div>' +
+      '<div class="txt"><div><h1>أهلًا بكم في نَمَا</h1>' +
+      '<p>رفيقكم في متابعة نمو طفلكم يومًا بيوم: قياساته، وعاداته، وما يمكن توقّعه في كل مرحلة، بلغة واضحة ومطمئنة.</p>' +
+      '<button class="btn" id="start">' + icon('plus') + 'أضيفوا طفلكم</button>' +
+      '<button class="btn ghost" id="try-demo">جرّبوا ببيانات تجريبية</button></div></div></section>';
+  }
+  function welcomeArt() {
+    // A swaddled baby asleep on a crescent moon, with stars
+    return '<svg viewBox="0 0 360 300" role="img" aria-label="رضيع نائم على هلال">' +
+      '<circle cx="180" cy="160" r="128" fill="var(--band-soft)" opacity=".7"/>' +
+      '<path d="M86 196a110 110 0 0 0 190 10 92 92 0 0 1-148-72 110 110 0 0 0-42 62z" fill="var(--bg)" opacity=".95"/>' +
+      '<g transform="translate(150 108) rotate(-14)">' +
+      '<rect x="-6" y="34" width="120" height="52" rx="26" fill="var(--wrap)"/>' +
+      '<path d="M20 40c24-8 52-8 78 2" stroke="var(--band-soft)" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="2" cy="52" r="30" fill="var(--skin)"/>' +
+      '<path d="M-4 22c-3-9 7-13 11-7" fill="none" stroke="var(--hair)" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<path d="M-14 52q5 4 10 0M8 52q5 4 10 0" fill="none" stroke="var(--face)" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<circle cx="-16" cy="62" r="5" fill="var(--cheek)"/><circle cx="20" cy="62" r="5" fill="var(--cheek)"/></g>' +
+      [[64, 70, 7], [300, 64, 9], [292, 136, 5], [46, 150, 5], [118, 36, 5]].map(([x, y, r]) =>
+        '<path d="M' + x + ' ' + (y - r * 1.6) + 'Q' + x + ' ' + y + ' ' + (x + r * 1.6) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r * 1.6) + 'Q' + x + ' ' + y + ' ' + (x - r * 1.6) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r * 1.6) + 'z" fill="var(--bg)"/>').join('') +
+      '</svg>';
+  }
+
+  /* ---------- Baby form (add / edit), three steps ---------- */
+  const STEPS = ['عن الطفل', 'الولادة', 'القياسات عند الولادة'];
+  const emptyDraft = () => ({ name: '', sex: '', birthDate: '', birthTime: '', gaWeeks: 40, weight: '', length: '', head: '', photo: '' });
+
+  function openBabyForm(id, restore) {
+    ui.editingId = id || null;
+    const b = id && state.babies.find((x) => x.id === id);
+    ui.draft = restore ? restore.draft : b ? {
+      name: b.name, sex: b.sex, birthDate: b.birthDate, birthTime: b.birthTime || '', gaWeeks: b.gaWeeks || 40,
+      weight: b.weight ?? '', length: b.length ?? '', head: b.head ?? '', photo: b.photo || '',
+    } : emptyDraft();
+    ui.step = restore ? restore.step : 0;
+    renderForm();
+  }
+
+  function renderForm(errors = {}) {
+    const d = ui.draft, s = ui.step, edit = !!ui.editingId;
+    const err = (k) => (errors[k] ? '<span class="err" id="' + k + '-err">' + errors[k] + '</span>' : '');
+    const inv = (k) => (errors[k] ? ' aria-invalid="true" aria-describedby="' + k + '-err"' : '');
+    const he = d.sex === 'f' ? 'ها' : 'ه';
+    let body = '';
+    if (s === 0) {
+      body = '<div class="field"><span class="lbl">الصورة <small style="color:var(--muted);font-weight:400">(اختيارية)</small></span>' +
+        '<div class="photo"><div class="av">' + avatar({ sex: d.sex, photo: d.photo }) + '</div>' +
+        '<div class="btn-row" style="flex:1"><label class="btn soft" for="f-photo" tabindex="0">' + icon('camera') + (d.photo ? 'تغيير الصورة' : 'إضافة صورة') + '</label>' +
+        (d.photo ? '<button class="btn soft" id="f-photo-rm" type="button">إزالة</button>' : '') + '</div>' +
+        '<input type="file" id="f-photo" accept="image/*" class="sr"></div></div>' +
+        '<div class="field"><label for="f-name">الاسم</label><input class="input" id="f-name" autocomplete="off" maxlength="40" value="' + esc(d.name) + '" placeholder="مثال: نورة"' + inv('name') + '>' + err('name') + '</div>' +
+        '<div class="field"><span class="lbl" id="sex-l">الجنس</span><div class="seg" role="group" aria-labelledby="sex-l"' + inv('sex') + '>' +
+        '<button type="button" data-sex="m" aria-pressed="' + (d.sex === 'm') + '">ولد</button><button type="button" data-sex="f" aria-pressed="' + (d.sex === 'f') + '">بنت</button></div>' +
+        '<span class="hint">نستخدمه لمنحنيات النمو الخاصة بالأولاد أو البنات، ولصياغة العبارات.</span>' + err('sex') + '</div>';
+    } else if (s === 1) {
+      const opts = []; for (let w = 24; w <= 42; w++) opts.push('<option value="' + w + '"' + (+d.gaWeeks === w ? ' selected' : '') + '>' + num(w) + ' أسبوعًا' + (w === 40 ? ' (في الموعد)' : w < 37 ? ' · مبكّر' : '') + '</option>');
+      body = '<div class="grid2"><div class="field"><label for="f-date">تاريخ الولادة</label><input class="input" type="date" id="f-date" max="' + BT.ymd(BT.today()) + '" value="' + esc(d.birthDate) + '"' + inv('birthDate') + '>' + err('birthDate') + '</div>' +
+        '<div class="field"><label for="f-time">الوقت <small style="color:var(--muted);font-weight:400">(اختياري)</small></label><input class="input" type="time" id="f-time" value="' + esc(d.birthTime) + '"></div></div>' +
+        '<div class="field"><label for="f-ga">مدة الحمل عند الولادة</label><select class="input" id="f-ga">' + opts.join('') + '</select>' +
+        '<span class="hint">إن لم تكونوا متأكدين، اتركوها ٤٠ أسبوعًا.</span></div>' +
+        (+d.gaWeeks < BT.PRETERM ? '<div class="note sage" style="margin-top:16px">' + icon('sparkle') + '<span>' + g({ sex: d.sex }, 'وُلد', 'وُلدت') + ' قبل الموعد بـ' + num(40 - d.gaWeeks) + ' ' + (40 - d.gaWeeks <= 10 ? 'أسابيع' : 'أسبوعًا') +
+          '. سنستخدم العمر المصحَّح لمتابعة نمو' + he + ' وتطوّر' + he + ' حتى عمر سنتين، وهذا ما يوصي به أطباء الأطفال.</span></div>' : '');
+    } else {
+      body = '<p class="hint" style="color:var(--muted);margin-top:8px">تجدونها في بطاقة الخروج من المستشفى أو في كتيّب صحة الطفل. كلها اختيارية ويمكن إضافتها لاحقًا.</p>' +
+        '<div class="field"><label for="f-w">الوزن</label><div class="unit"><input class="input" id="f-w" inputmode="decimal" placeholder="3.2" value="' + esc(d.weight) + '"' + inv('weight') + '><span>كغ</span></div>' + err('weight') + '</div>' +
+        '<div class="grid2"><div class="field"><label for="f-l">الطول</label><div class="unit"><input class="input" id="f-l" inputmode="decimal" placeholder="50" value="' + esc(d.length) + '"' + inv('length') + '><span>سم</span></div>' + err('length') + '</div>' +
+        '<div class="field"><label for="f-h">محيط الرأس</label><div class="unit"><input class="input" id="f-h" inputmode="decimal" placeholder="34.5" value="' + esc(d.head) + '"' + inv('head') + '><span>سم</span></div>' + err('head') + '</div></div>' +
+        (edit ? '<button class="btn danger block" style="margin-top:28px" id="f-del" type="button">' + icon('trash') + 'حذف ملف ' + esc(d.name || 'الطفل') + '</button>' : '');
+    }
+    const foot = '<div class="btn-row">' +
+      (s > 0 ? '<button class="btn soft" id="f-prev" type="button">' + icon('back') + 'السابق</button>' : '') +
+      '<button class="btn" id="f-next" type="button">' + (s < 2 ? 'التالي' + icon('chevron') : icon('check') + (edit ? 'حفظ التغييرات' : 'حفظ')) + '</button></div>';
+    const top = '<div class="steps" aria-label="الخطوة ' + num(s + 1) + ' من ' + num(3) + '">' + STEPS.map((_, i) => '<i class="' + (i <= s ? 'on' : '') + '"></i>').join('') + '</div>' +
+      '<p style="padding:0 20px;color:var(--muted);font-size:14px">' + num(s + 1) + ' من ' + num(3) + ' · ' + STEPS[s] + '</p>';
+    openLayer(sheet({ id: 'bf', title: edit ? 'تعديل الملف' : 'طفل جديد', top, body, foot }), {
+      noFocus: Object.keys(errors).length > 0,
+      onClose: () => { ui.draft = null; ui.editingId = null; snapshot(); },
+    });
+    bindForm();
+    const firstErr = layer().querySelector('[aria-invalid=true]');
+    if (firstErr) firstErr.focus();
+    snapshot();
+  }
+
+  function readForm() {
+    const d = ui.draft, v = (id) => { const el = $('#' + id); return el ? el.value : undefined; };
+    if (ui.step === 0) d.name = (v('f-name') ?? d.name).trim();
+    if (ui.step === 1) { d.birthDate = v('f-date') ?? d.birthDate; d.birthTime = v('f-time') ?? d.birthTime; d.gaWeeks = +(v('f-ga') ?? d.gaWeeks); }
+    if (ui.step === 2) { d.weight = (v('f-w') ?? d.weight).trim(); d.length = (v('f-l') ?? d.length).trim(); d.head = (v('f-h') ?? d.head).trim(); }
+  }
+  // Accept Arabic-Indic digits and the Arabic decimal comma in number fields
+  const toNum = (s) => {
+    const t = String(s).replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٫,]/g, '.').trim();
+    return t === '' ? null : Number(t);
+  };
+  function validate() {
+    const d = ui.draft, e = {};
+    if (ui.step === 0) {
+      if (!d.name) e.name = 'اكتبوا اسم الطفل.';
+      if (!d.sex) e.sex = 'اختاروا ولد أو بنت.';
+    } else if (ui.step === 1) {
+      const bd = BT.parseYmd(d.birthDate);
+      if (!bd) e.birthDate = 'اختاروا تاريخ الولادة.';
+      else if (bd > BT.today()) e.birthDate = 'لا يمكن أن يكون التاريخ في المستقبل.';
+      else if (BT.diff(bd, BT.today()).months >= 72) e.birthDate = 'التطبيق مصمَّم للأطفال حتى عمر ٣ سنوات تقريبًا.';
+    } else {
+      const chk = (k, lo, hi, label) => {
+        const n = toNum(d[k]);
+        if (n === null) return;
+        if (!isFinite(n)) e[k] = 'اكتبوا رقمًا فقط.';
+        else if (n < lo || n > hi) e[k] = label + ' بين ' + num(lo) + ' و' + num(hi) + '.';
+      };
+      chk('weight', 0.3, 7, 'الوزن المعتاد عند الولادة');
+      chk('length', 25, 65, 'الطول المعتاد عند الولادة');
+      chk('head', 18, 45, 'محيط الرأس المعتاد عند الولادة');
+    }
+    return e;
+  }
+
+  function bindForm() {
+    const L = layer();
+    $$('[data-sex]', L).forEach((bt) => (bt.onclick = () => { readForm(); ui.draft.sex = bt.dataset.sex; renderForm(); $('[data-sex="' + ui.draft.sex + '"]').focus(); }));
+    const ga = $('#f-ga'); if (ga) ga.onchange = () => { readForm(); renderForm(); $('#f-ga').focus(); };
+    $$('input,select', L).forEach((el) => el.addEventListener('input', () => { readForm(); snapshot(); }));
+    const pl = $('label[for=f-photo]');
+    if (pl) pl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#f-photo').click(); } };
+    const ph = $('#f-photo');
+    if (ph) ph.onchange = async () => {
+      const f = ph.files && ph.files[0];
+      if (!f) return;
+      readForm();
+      try { ui.draft.photo = await shrinkPhoto(f); renderForm(); }
+      catch (e) { toast('تعذّر فتح الصورة. جرّبوا صورة أخرى.'); }
+    };
+    const rm = $('#f-photo-rm'); if (rm) rm.onclick = () => { readForm(); ui.draft.photo = ''; renderForm(); };
+    const prev = $('#f-prev'); if (prev) prev.onclick = () => { readForm(); ui.step--; renderForm(); };
+    $('#f-next').onclick = async () => {
+      readForm();
+      const e = validate();
+      if (Object.keys(e).length) return renderForm(e);
+      if (ui.step < 2) { ui.step++; return renderForm(); }
+      await saveBaby();
+    };
+    const del = $('#f-del'); if (del) del.onclick = () => deleteBaby(ui.editingId);
+    L.querySelectorAll('input.input').forEach((el) => el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('#f-next').click(); } }));
+  }
+
+  // Crop to a centred square and shrink to 320px JPEG (~20–40 KB) so profiles stay light.
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const s = Math.min(img.naturalWidth, img.naturalHeight), out = 320;
+        const c = document.createElement('canvas'); c.width = c.height = out;
+        c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, out, out);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  }
+
+  async function saveBaby() {
+    const d = ui.draft, old = ui.editingId && state.babies.find((x) => x.id === ui.editingId);
+    const rec = {
+      ...(old || {}),
+      id: old ? old.id : BT.uid(), name: d.name, sex: d.sex, birthDate: d.birthDate, birthTime: d.birthTime || '',
+      gaWeeks: +d.gaWeeks || 40, weight: toNum(d.weight), length: toNum(d.length), head: toNum(d.head),
+      photo: d.photo || '', demo: old ? !!old.demo : false, createdAt: old ? old.createdAt : Date.now(), updatedAt: Date.now(),
+    };
+    const btn = $('#f-next'); btn.disabled = true;
+    try { await BT.store.put('babies', rec); }
+    catch (e) { btn.disabled = false; return; }
+    if (old) Object.assign(old, rec); else state.babies.push(rec);
+    sortBabies();
+    ui.draft = null;
+    closeLayer();
+    await saveSettings({ activeBabyId: rec.id });
+    ui.welcome = false;
+    toast(old ? 'حُفظت التغييرات.' : 'أهلًا ' + rec.name + '! أُضيف الملف.');
+    go('home');
+  }
+
+  async function deleteBaby(id) {
+    const b = state.babies.find((x) => x.id === id);
+    if (!b) return;
+    const ok = await confirmDlg({ title: 'حذف ملف ' + esc(b.name) + '؟', text: 'سيُحذف الملف وكل ما سُجّل له نهائيًا من هذا الحساب، ولا يمكن التراجع.', ok: 'حذف نهائيًا', danger: true });
+    if (!ok) return;
+    try { await BT.store.remove('babies', id); } catch (e) { return; }
+    state.babies = state.babies.filter((x) => x.id !== id);
+    if (state.settings.activeBabyId === id) await saveSettings({ activeBabyId: state.babies[0] ? state.babies[0].id : null });
+    toast('حُذف ملف ' + b.name + '.');
+    render();
+  }
+
+  /* ---------- Switcher ---------- */
+  function openSwitcher() {
+    const cur = active();
+    const rows = state.babies.map((b) => '<button class="row" data-pick="' + esc(b.id) + '"' + (b === cur ? ' aria-current="true"' : '') + '><span class="av">' + avatar(b) + '</span>' +
+      '<span class="grow"><b>' + esc(b.name) + '</b><small>' + esc(BT.ageInfo(b).phrase) + (b.demo ? ' · تجريبي' : '') + '</small></span>' +
+      (b === cur ? '<span style="color:var(--accent)">' + icon('check') + '</span>' : '') + '</button>').join('');
+    openLayer(sheet({ id: 'sw', title: 'أطفالي', body: '<div class="rows">' + rows + '</div>',
+      foot: '<button class="btn block" id="sw-add">' + icon('plus') + 'إضافة طفل</button>' }));
+    $$('[data-pick]', layer()).forEach((r) => (r.onclick = async () => { closeLayer(); await saveSettings({ activeBabyId: r.dataset.pick }); render(); }));
+    $('#sw-add').onclick = () => { closeLayer(); openBabyForm(); };
+  }
+
+  /* ---------- Settings ---------- */
+  const WHERE = {
+    cloud: 'تُحفظ بياناتكم في حسابكم بشكل خاص، ولا يراها غيركم، وتظهر لكم على أي جهاز.',
+    device: 'تُحفظ بياناتكم على هذا الجهاز وفي هذا المتصفح فقط.',
+    local: 'تُحفظ بياناتكم على هذا الجهاز وفي هذا المتصفح فقط.',
+    memory: 'لا يسمح هذا المتصفح بالحفظ حاليًا، لذلك ستُفقد البيانات عند إغلاق الصفحة.',
+  };
+  function openSettings() {
+    const s = state.settings, hasDemo = state.babies.some((b) => b.demo);
+    const segBtn = (key, val, label) => '<button type="button" data-set="' + key + '" data-val="' + val + '" aria-pressed="' + (s[key] === val) + '">' + label + '</button>';
+    const body =
+      '<p class="group-h">الأطفال</p><div class="rows">' +
+      state.babies.map((b) => '<button class="row" data-edit="' + esc(b.id) + '"><span class="av">' + avatar(b) + '</span><span class="grow"><b>' + esc(b.name) + '</b><small>' +
+        esc(BT.fmtDate(BT.parseYmd(b.birthDate))) + (b.demo ? ' · تجريبي' : '') + '</small></span>' + icon('edit') + '</button>').join('') +
+      '<button class="row" id="st-add"><span class="av" style="display:grid;place-items:center;color:var(--accent)">' + icon('plus') + '</span><span class="grow"><b>إضافة طفل</b></span></button></div>' +
+
+      '<p class="group-h">العرض</p><div class="rows">' +
+      '<div class="row static"><span class="grow"><b>شكل الأرقام</b></span><div class="seg" style="width:150px">' + segBtn('digits', 'latn', '123') + segBtn('digits', 'arab', '١٢٣') + '</div></div>' +
+      '<label class="row" for="st-hijri"><span class="grow"><b>التاريخ الهجري</b><small>يظهر بجانب التاريخ الميلادي</small></span><input type="checkbox" class="switch" id="st-hijri"' + (s.hijri ? ' checked' : '') + '></label>' +
+      '<div class="row static" style="flex-wrap:wrap"><span class="grow"><b>المظهر</b></span><div class="seg" style="flex:1 1 220px">' + segBtn('theme', 'auto', 'تلقائي') + segBtn('theme', 'light', 'فاتح') + segBtn('theme', 'dark', 'داكن') + '</div></div></div>' +
+
+      '<p class="group-h">البيانات</p><div class="rows">' +
+      '<div class="row static"><span class="grow"><small style="font-size:15px;color:var(--ink)">' + WHERE[BT.store.kind] + '</small></span></div>' +
+      (hasDemo
+        ? '<button class="row" id="st-demo-clear">' + icon('trash') + '<span class="grow"><b>حذف البيانات التجريبية</b><small>تبقى ملفاتكم الحقيقية كما هي</small></span></button>'
+        : '<button class="row" id="st-demo">' + icon('sparkle') + '<span class="grow"><b>إضافة بيانات تجريبية</b><small>طفلان بأعمار مختلفة لتجربة التطبيق</small></span></button>') +
+      '<button class="row danger" id="st-reset">' + icon('trash') + '<span class="grow"><b>مسح كل البيانات</b><small>يحذف كل الملفات والإعدادات</small></span></button></div>' +
+
+      '<p class="group-h">عن نَمَا</p><div class="note">' + icon('info') + '<span>نَمَا دليل يساعد الوالدين على المتابعة ولا يغني عن طبيب الأطفال. تعتمد المعلومات على إرشادات منظمة الصحة العالمية والأكاديمية الأمريكية لطب الأطفال، وجدول التطعيمات على وزارة الصحة في مملكة البحرين. في الطوارئ اتصلوا بالرقم <b dir="ltr">999</b>.</span></div>';
+    openLayer(sheet({ id: 'st', title: 'الإعدادات', body }), { noFocus: true });
+    const L = layer();
+    setTimeout(() => $('.sheet-h .icon-btn', L)?.focus({ preventScroll: true }), 30);
+    $$('[data-set]', L).forEach((bt) => (bt.onclick = async () => {
+      await saveSettings({ [bt.dataset.set]: bt.dataset.val });
+      $$('[data-set="' + bt.dataset.set + '"]', L).forEach((x) => x.setAttribute('aria-pressed', x === bt));
+      render(true);
+    }));
+    $('#st-hijri').onchange = async (e) => { await saveSettings({ hijri: e.target.checked }); render(true); };
+    $$('[data-edit]', L).forEach((r) => (r.onclick = () => { closeLayer(); openBabyForm(r.dataset.edit); }));
+    $('#st-add').onclick = () => { closeLayer(); openBabyForm(); };
+    const dm = $('#st-demo'); if (dm) dm.onclick = async () => { closeLayer(); await loadDemo(); };
+    const dc = $('#st-demo-clear'); if (dc) dc.onclick = async () => { closeLayer(); await clearDemo(); };
+    $('#st-reset').onclick = async () => {
+      const ok = await confirmDlg({ title: 'مسح كل البيانات؟', text: 'ستُحذف ملفات كل الأطفال وكل ما سُجّل لهم وإعداداتكم نهائيًا، ولا يمكن التراجع.', ok: 'مسح كل شيء', danger: true });
+      if (!ok) return;
+      try { await BT.store.clear(); } catch (e) { toast('تعذّر المسح. حاولوا مرة أخرى.'); return; }
+      state.babies = []; state.settings = { ...DEFAULTS }; applyTheme();
+      ui.welcome = true; toast('مُسحت كل البيانات.'); render();
+    };
+  }
+
+  async function loadDemo() {
+    const add = BT.demo.make().filter((d) => !state.babies.some((b) => b.id === d.id));
+    try { for (const b of add) await BT.store.put('babies', b); } catch (e) { return; }
+    state.babies.push(...add); sortBabies();
+    await saveSettings({ activeBabyId: add[0] ? add[0].id : state.settings.activeBabyId });
+    ui.welcome = false;
+    toast('أُضيفت بيانات تجريبية.');
+    go('home');
+  }
+  async function clearDemo() {
+    const demo = state.babies.filter((b) => b.demo);
+    try { for (const b of demo) await BT.store.remove('babies', b.id); } catch (e) { return; }
+    state.babies = state.babies.filter((b) => !b.demo);
+    if (!state.babies.some((b) => b.id === state.settings.activeBabyId)) await saveSettings({ activeBabyId: state.babies[0] ? state.babies[0].id : null });
+    toast('حُذفت البيانات التجريبية.');
+    render();
+  }
+
+  /* ---------- Router & render ---------- */
+  function go(tab) {
+    if (location.hash !== '#' + tab) location.hash = tab; else render();
+    window.scrollTo(0, 0);
+  }
+  function readHash() {
+    const h = location.hash.slice(1);
+    ui.tab = TABS.includes(h) ? h : 'home';
+  }
+  window.addEventListener('hashchange', () => { readHash(); render(); window.scrollTo(0, 0); });
+
+  function render(keepLayer) {
+    const app = $('#app'), nav = $('#nav');
+    const b = active();
+    if (!b) {
+      nav.hidden = true;
+      app.classList.add('bare');
+      app.innerHTML = welcomeView();
+      $('#start').onclick = () => openBabyForm();
+      $('#try-demo').onclick = loadDemo;
+      return;
+    }
+    nav.hidden = false;
+    app.classList.remove('bare');
+    app.innerHTML = ui.tab === 'home' ? homeView(b) : comingView(ui.tab, b);
+    $$('#nav a').forEach((a) => (a.getAttribute('href') === '#' + ui.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    const sw = $('#switch'); if (sw) sw.onclick = openSwitcher;
+    $('#open-settings').onclick = openSettings;
+    const ea = $('#edit-active'); if (ea) ea.onclick = () => openBabyForm(b.id);
+    $$('[data-soon]').forEach((x) => (x.onclick = () => toast('هذه الميزة قيد الإعداد وستتوفر قريبًا.')));
+    if (!keepLayer && !layer().classList.contains('open')) document.title = 'نَمَا · ' + b.name;
+  }
+
+  /* ---------- Keep an unfinished form across page updates ---------- */
+  function snapshot() {
+    const hot = window.claude && window.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(() => (ui.draft ? { draft: ui.draft, step: ui.step, editingId: ui.editingId } : {}));
+  }
+
+  /* ---------- Boot ---------- */
+  async function boot(saved) {
+    await BT.store.init();
+    try {
+      const [babies, meta] = await Promise.all([BT.store.list('babies'), BT.store.list('meta')]);
+      state.babies = babies.filter((b) => b && b.id && BT.parseYmd(b.birthDate));
+      const s = meta.find((m) => m.id === 'settings');
+      if (s) state.settings = { ...DEFAULTS, ...s };
+    } catch (e) {
+      toast('تعذّر تحميل البيانات. أعيدوا فتح الصفحة.');
+    }
+    sortBabies();
+    applyTheme();
+    readHash();
+    render();
+    if (saved && saved.draft) openBabyForm(saved.editingId, saved);
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready((d) => boot(d || {}));
+  else boot((window.claude && window.claude.hot && window.claude.hot.data) || {});
+})(window.BT);
