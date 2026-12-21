@@ -207,19 +207,11 @@ window.BT = window.BT || {};
   };
   const icon = (n, cls = '') => '<svg class="ic ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || '') + '</svg>';
 
-  /* Illustrated placeholder for a baby without a photo: a sleeping face */
+  /* Placeholder portrait for a baby without a photo (illustrations made with Magnific).
+     A baby whose sex is not chosen yet gets a plain camera mark. */
   function babyArt(b) {
-    const tone = isF(b) ? 'var(--rose)' : 'var(--sea)';
-    return '<svg viewBox="0 0 120 120" aria-hidden="true">' +
-      '<rect width="120" height="120" fill="' + tone + '"/>' +
-      '<ellipse cx="60" cy="128" rx="46" ry="34" fill="var(--wrap)"/>' +
-      '<circle cx="60" cy="62" r="34" fill="var(--skin)"/>' +
-      '<circle cx="27" cy="62" r="7" fill="var(--skin)"/><circle cx="93" cy="62" r="7" fill="var(--skin)"/>' +
-      '<path d="M56 30c-2-7 6-11 9-6" fill="none" stroke="var(--hair)" stroke-width="3.2" stroke-linecap="round"/>' +
-      '<path d="M44 62q5 4 10 0M66 62q5 4 10 0" fill="none" stroke="var(--face)" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<circle cx="41" cy="72" r="5.5" fill="var(--cheek)"/><circle cx="79" cy="72" r="5.5" fill="var(--cheek)"/>' +
-      '<path d="M55 78q5 3.5 10 0" fill="none" stroke="var(--face)" stroke-width="2.4" stroke-linecap="round"/>' +
-      '</svg>';
+    if (!b || (b.sex !== 'f' && b.sex !== 'm')) return '<span class="av-empty">' + icon('camera') + '</span>';
+    return '<img src="img/baby-' + (b.sex === 'f' ? 'girl' : 'boy') + '.webp" alt="" loading="lazy" decoding="async">';
   }
   // Photo or illustration. Photos are data: URLs we produced ourselves (canvas → JPEG).
   const avatar = (b) => (b && /^data:image\/(jpeg|png|webp);base64,/.test(b.photo || '')

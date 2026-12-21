@@ -100,9 +100,7 @@
   });
 
   /* ---------- Shared pieces ---------- */
-  const brandMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor" opacity=".14"/>' +
-    '<path d="M16 25V14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<path d="M16 16c-1-5-5-7-9-6 0 4 3.5 7 9 6zM16 13.5c1-4.5 4.5-6.5 8.5-5.5 0 4-3.5 6.5-8.5 5.5z" fill="currentColor"/></svg>';
+  const brandMark = '<img class="brand-ic" src="icons/icon-192.png" alt="" width="28" height="28">';
 
   function topBar(b) {
     return '<div class="bar">' +
@@ -185,22 +183,9 @@
       '<button class="btn" id="start">' + icon('plus') + 'أضيفوا طفلكم</button>' +
       '<button class="btn ghost" id="try-demo">جرّبوا ببيانات تجريبية</button></div></div></section>';
   }
-  function welcomeArt() {
-    // A swaddled baby asleep on a crescent moon, with stars
-    return '<svg viewBox="0 0 360 300" role="img" aria-label="رضيع نائم على هلال">' +
-      '<circle cx="180" cy="160" r="128" fill="var(--band-soft)" opacity=".7"/>' +
-      '<path d="M86 196a110 110 0 0 0 190 10 92 92 0 0 1-148-72 110 110 0 0 0-42 62z" fill="var(--bg)" opacity=".95"/>' +
-      '<g transform="translate(150 108) rotate(-14)">' +
-      '<rect x="-6" y="34" width="120" height="52" rx="26" fill="var(--wrap)"/>' +
-      '<path d="M20 40c24-8 52-8 78 2" stroke="var(--band-soft)" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="2" cy="52" r="30" fill="var(--skin)"/>' +
-      '<path d="M-4 22c-3-9 7-13 11-7" fill="none" stroke="var(--hair)" stroke-width="3.5" stroke-linecap="round"/>' +
-      '<path d="M-14 52q5 4 10 0M8 52q5 4 10 0" fill="none" stroke="var(--face)" stroke-width="2.8" stroke-linecap="round"/>' +
-      '<circle cx="-16" cy="62" r="5" fill="var(--cheek)"/><circle cx="20" cy="62" r="5" fill="var(--cheek)"/></g>' +
-      [[64, 70, 7], [300, 64, 9], [292, 136, 5], [46, 150, 5], [118, 36, 5]].map(([x, y, r]) =>
-        '<path d="M' + x + ' ' + (y - r * 1.6) + 'Q' + x + ' ' + y + ' ' + (x + r * 1.6) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r * 1.6) + 'Q' + x + ' ' + y + ' ' + (x - r * 1.6) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r * 1.6) + 'z" fill="var(--bg)"/>').join('') +
-      '</svg>';
-  }
+  // Illustration made with Magnific (transparent, so it sits on the band in both themes)
+  const welcomeArt = () => '<img src="img/welcome.webp" alt="رضيع نائم على هلال بين النجوم" width="900" height="900" decoding="async">';
+
 
   /* ---------- Baby form (add / edit), three steps ---------- */
   const STEPS = ['عن الطفل', 'الولادة', 'القياسات عند الولادة'];

@@ -32,10 +32,10 @@ window.BT = window.BT || {};
         suggest.map((p) => '<button class="chip-btn" data-jpreset="' + esc(p) + '">' + icon('plus') + esc(p) + '</button>').join('') +
         '<button class="chip-btn" data-jpreset="">' + icon('plus') + 'لحظة أخرى</button></div></section>' : '') +
       (items.length ? groups.map((gp) => '<section class="sec"><h2 class="j-month">' + esc(gp.label) + '</h2><div class="j-grid">' +
-        gp.items.map((j) => '<button class="j-card' + (j.photo ? ' has-ph' : '') + '" data-jedit="' + esc(j.id) + '">' + (j.photo ? photoTag(j.photo) : '<span class="j-ph">' + icon('sparkle') + '</span>') +
+        gp.items.map((j) => '<button class="j-card' + (j.photo ? ' has-ph' : '') + '" data-jedit="' + esc(j.id) + '">' + (j.photo ? photoTag(j.photo) : '<span class="j-ph"><img src="img/keepsake.webp" alt="" loading="lazy"></span>') +
           '<span class="j-txt"><small>' + esc(BT.fmtDate(BT.parseYmd(j.date))) + ' · ' + esc(BT.agePhrase(BT.parseYmd(b.birthDate), BT.parseYmd(j.date))) + '</small><b>' + esc(j.title) + '</b>' + (j.note ? '<span>' + esc(j.note) + '</span>' : '') + '</span></button>').join('') +
         '</div></section>').join('')
-        : '<section class="sec empty-log">' + icon('sparkle') + '<h2 style="color:var(--ink);margin-top:8px">لا توجد ذكريات بعد</h2><p>اختاروا لحظة من الأعلى، وأضيفوا صورة وكلمات تتذكرونها بها.</p></section>') +
+        : '<section class="sec empty-log"><img class="empty-art" src="img/keepsake.webp" alt=""><h2 style="color:var(--ink);margin-top:8px">لا توجد ذكريات بعد</h2><p>اختاروا لحظة من الأعلى، وأضيفوا صورة وكلمات تتذكرونها بها.</p></section>') +
       '<p class="chart-cap" style="margin-top:20px">تُصغَّر الصور لتوفير المساحة.</p>' + BT.ui.disclaimer + '</main>' +
       '<button class="fab" id="j-add" aria-label="إضافة ذكرى">' + icon('plus') + '<span>ذكرى</span></button>';
   }
@@ -92,7 +92,7 @@ window.BT = window.BT || {};
   function homeCard(b) {
     const items = list(b), last = items[0], photos = items.filter((j) => j.photo).slice(0, 3);
     return '<section class="sec"><a class="j-home" href="#journal">' +
-      (photos.length ? '<span class="j-stack">' + photos.map((j) => photoTag(j.photo)).join('') + '</span>' : '<span class="ev-ic feed">' + icon('sparkle') + '</span>') +
+      (photos.length ? '<span class="j-stack">' + photos.map((j) => photoTag(j.photo)).join('') + '</span>' : '<span class="j-stack"><img src="img/keepsake.webp" alt="" loading="lazy"></span>') +
       '<span class="grow"><small>ذكريات ' + esc(b.name) + '</small><b>' + (last ? esc(last.title) : 'سجّلوا أول ذكرى') + '</b><small>' + (last ? esc(BT.fmtDate(BT.parseYmd(last.date))) + (items.length > 1 ? ' · ' + BT.plural(items.length, 'memory', true) : '') : 'أول ابتسامة، أول سن، أول خطوة…') + '</small></span>' + icon('chevron') + '</a></section>';
   }
 

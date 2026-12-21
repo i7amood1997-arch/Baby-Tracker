@@ -201,8 +201,7 @@ window.BT = window.BT || {};
     return '<section class="sec" aria-labelledby="x-h"><a class="teaser" href="#expect" style="text-decoration:none;color:inherit">' +
       '<div><p class="g-k">' + title(id) + '</p><h2 id="x-h">ماذا تتوقعون الآن؟</h2><p>' + summary(b, id) + '</p>' +
       '<p class="teaser-p"><b>' + num(pr.done) + ' من ' + num(pr.total) + '</b> مهارات متوقعة بحلول ' + title('m' + c) + '</p></div>' +
-      '<svg class="leaf" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="var(--bg)"/><path d="M40 62V34" stroke="var(--sage)" stroke-width="3.5" stroke-linecap="round"/>' +
-      '<path d="M40 40c-2-10-10-14-18-12 0 8 7 14 18 12z" fill="var(--sage)"/><path d="M40 34c2-9 9-13 17-11 0 8-7 13-17 11z" fill="var(--sage)" opacity=".7"/></svg></a></section>';
+      '<img class="leaf" src="img/sprout.webp" alt="" loading="lazy"></a></section>';
   }
 
   async function removeBaby(id) {

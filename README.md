@@ -60,6 +60,7 @@ bump `VERSION` in `sw.js` when files change.
 - `js/journal.js` – memories journal
 - `js/extras.js` – reminders, backup / restore, doctor's report, install prompt
 - `manifest.webmanifest`, `sw.js`, `icons/` – installable app and offline cache
+- `img/` – illustrations (welcome, baby portraits, seedling, keepsake); these and the app icon were generated with Magnific
 - `js/demo.js` – sample babies and measurements (flagged `demo: true`)
 - `js/app.js` – screens, forms, settings, router
 

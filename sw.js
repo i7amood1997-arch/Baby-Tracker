@@ -1,13 +1,13 @@
 /* نَمَا — offline support for the installed app.
    The app shell is cached on install; own files are served cache-first and refreshed in
    the background, fonts are cached as they load. Bump VERSION when files change. */
-const VERSION = 'nama-v7';
+const VERSION = 'nama-v8';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/util.js', 'js/store.js', 'js/data/who-growth.js', 'js/demo.js', 'js/growth.js', 'js/log.js',
   'js/data/norms.js', 'js/insights.js', 'js/data/expect.js', 'js/expect.js', 'js/data/vaccines-bh.js',
   'js/health.js', 'js/journal.js', 'js/extras.js', 'js/app.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+  'icons/icon-192.png', 'icons/favicon-64.png', 'img/welcome.webp', 'img/baby-girl.webp', 'img/baby-boy.webp', 'img/sprout.webp', 'img/keepsake.webp', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

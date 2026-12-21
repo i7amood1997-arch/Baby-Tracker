@@ -163,7 +163,7 @@ window.BT = window.BT || {};
 
     if (!enough) {
       const need = 3 - cur.days;
-      return head + '<main class="wrap"><section class="sec empty-log">' + icon('sparkle') +
+      return head + '<main class="wrap"><section class="sec empty-log"><img class="empty-art" src="img/sprout.webp" alt="">' +
         '<h2 style="color:var(--ink);margin-top:8px">نحتاج بضعة أيام من التسجيل</h2>' +
         '<p>تظهر الأنماط بعد تسجيل ٣ أيام على الأقل خلال الأسبوع الأخير. ' + (cur.days ? 'لديكم ' + BT.plural(cur.days, 'day', true) + ' حتى الآن، ' : '') + 'بقي ' + BT.plural(need, 'day', true) + '.</p>' +
         '<a class="btn" href="#log" style="margin-top:16px;text-decoration:none">' + icon('plus') + 'إلى السجل اليومي</a></section>' + BT.ui.disclaimer + '</main>';
