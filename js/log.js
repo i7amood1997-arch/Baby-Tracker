@@ -151,23 +151,24 @@ window.BT = window.BT || {};
   }
   const defaultSleepKind = (ms) => { const h = new Date(ms).getHours(); return h >= 19 || h < 6 ? 'night' : 'nap'; };
 
-  function timerCards(b) {
-    return st().timers.filter((t) => t.babyId === b.id).map((t) => {
+  // Running timers. On home the moon itself is the sleep timer, so it is left out there.
+  function timerCards(b, noSleep) {
+    return st().timers.filter((t) => t.babyId === b.id && !(noSleep && t.type === 'sleep')).map((t) => {
       const T = TYPES[t.type];
-      const head = '<div class="tc-h">' + icon(T.icon) + '<span class="grow"><b>' + T.label + '</b><small>' + (t.paused ? '' : '<i class="live-dot" aria-hidden="true"></i>') + 'بدأ ' + clock(t.start) + '</small></span>' +
+      const head = '<div class="tc-h"><i class="live-dot' + (t.paused ? ' off' : '') + '" aria-hidden="true"></i><span class="grow"><b>' + T.label + '</b><small>بدأ ' + clock(t.start) + (t.paused ? ' · متوقف مؤقتًا' : '') + '</small></span>' +
         '<button class="icon-btn" data-tdiscard="' + esc(t.id) + '" aria-label="إلغاء المؤقت">' + icon('trash') + '</button></div>';
       if (t.type === 'breast') {
-        const side = (s) => '<button class="side' + (t.side === s && !t.paused ? ' on' : '') + '" data-tside="' + s + '" data-tid="' + esc(t.id) + '" aria-pressed="' + (t.side === s && !t.paused) + '">' +
-          '<small>' + SIDE[s] + '</small><b data-tick="side" data-timer="' + esc(t.id) + '" data-s="' + s + '">' + stopwatch(sideMs(t, s)) + '</b></button>';
-        return '<div class="timer-card">' + head +
-          '<p class="tc-total">المجموع <b data-tick="total" data-timer="' + esc(t.id) + '">' + stopwatch(sideMs(t, 'l') + sideMs(t, 'r')) + '</b>' + (t.paused ? ' · متوقف مؤقتًا' : '') + '</p>' +
-          '<div class="sides">' + side('r') + side('l') + '</div>' +
-          '<div class="btn-row"><button class="btn soft" data-tpause="' + esc(t.id) + '">' + icon(t.paused ? 'play' : 'pause') + (t.paused ? 'استئناف' : 'إيقاف مؤقت') + '</button>' +
-          '<button class="btn" data-tstop="' + esc(t.id) + '">' + icon('stop') + 'إنهاء وحفظ</button></div></div>';
+        const side = (s) => '<button class="side ' + s + (t.side === s && !t.paused ? ' on' : '') + '" data-tside="' + s + '" data-tid="' + esc(t.id) + '" aria-pressed="' + (t.side === s && !t.paused) + '">' +
+          '<b data-tick="side" data-timer="' + esc(t.id) + '" data-s="' + s + '">' + stopwatch(sideMs(t, s)) + '</b><small>' + SIDE[s] + '</small></button>';
+        return '<div class="timer-card feed">' + head +
+          '<div class="sides">' + side('l') + side('r') + '</div>' +
+          '<p class="tc-total">المجموع <b data-tick="total" data-timer="' + esc(t.id) + '">' + stopwatch(sideMs(t, 'l') + sideMs(t, 'r')) + '</b></p>' +
+          '<div class="btn-row"><button class="btn soft" data-tpause="' + esc(t.id) + '">' + (t.paused ? 'استئناف' : 'إيقاف مؤقت') + '</button>' +
+          '<button class="btn" data-tstop="' + esc(t.id) + '">إنهاء وحفظ</button></div></div>';
       }
       return '<div class="timer-card">' + head +
         '<p class="tc-big" data-tick="since" data-since="' + t.start + '">' + stopwatch(Date.now() - t.start) + '</p>' +
-        '<button class="btn block" data-tstop="' + esc(t.id) + '">' + icon('stop') + (t.type === 'sleep' ? g(b, 'استيقظ', 'استيقظت') + ' · إنهاء وحفظ' : 'إنهاء وحفظ') + '</button></div>';
+        '<button class="btn block" data-tstop="' + esc(t.id) + '">' + (t.type === 'sleep' ? g(b, 'استيقظ', 'استيقظت') + '، إنهاء وحفظ' : 'إنهاء وحفظ') + '</button></div>';
     }).join('');
   }
   function bindTimers(b) {
@@ -234,7 +235,7 @@ window.BT = window.BT || {};
   // Note templates come from this file; e.value/e.method are numbers/keys we produced. Still escaped where shown.
   const fixHe = (b, txt) => txt;
 
-  /* ---------- Home: today tiles ---------- */
+  /* ---------- Today's totals (home rows) ---------- */
   function todayStats(b) {
     const t0 = BT.today().getTime(), now = Date.now();
     const ev = eventsSince(b, t0);
@@ -244,64 +245,54 @@ window.BT = window.BT || {};
     const feeds = ev.filter((e) => ['breast', 'bottle', 'solid'].includes(e.type) && e.t >= t0);
     return { sleepMs, naps: ev.filter((e) => e.type === 'sleep' && e.kind !== 'night' && e.t >= t0).length, diapers, feeds };
   }
-  function homeToday(b) {
-    const s = todayStats(b), months = BT.ageInfo(b).months;
-    const last = lastOf(b, months >= 12 ? ['breast', 'bottle', 'solid'] : ['breast', 'bottle']);
-    const lastBreast = lastOf(b, ['breast']);
-    const wet = s.diapers.filter((d) => d.kind !== 'dirty').length, dirty = s.diapers.filter((d) => d.kind !== 'wet').length;
-    const tile = (l, v, sub, extra = '') => '<div class="tile' + (v === '—' ? '' : ' on') + '"><small>' + l + '</small><b' + extra + '>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
-    const anyToday = s.feeds.length || s.diapers.length || s.sleepMs;
-    return timerCards(b) +
-      '<div class="tiles">' +
-      tile(months >= 12 ? 'آخر وجبة' : 'آخر رضعة', last ? ago(last.end || last.t) : '—', last ? clock(last.t) + (last.type === 'breast' && last.lastSide ? ' · ' + SIDE[last.lastSide] : '') : '', last ? ' data-tick="ago" data-since="' + (last.end || last.t) + '"' : '') +
-      tile('النوم اليوم', s.sleepMs ? dur(s.sleepMs) : '—', s.naps ? BT.plural(s.naps, 'nap', true) : '') +
-      tile('الحفاضات', s.diapers.length ? num(s.diapers.length) : '—', s.diapers.length ? num(wet) + ' مبلل · ' + num(dirty) + ' متسخ' : '') +
-      '</div>' +
-      (lastBreast && months < 12 && !timerOf(b, 'breast') ? '<p class="hint side-hint">' + icon('breast') + '<span>الجهة المقترحة للرضعة القادمة: <b>' + SIDE[lastBreast.lastSide === 'l' ? 'r' : 'l'] + '</b></span></p>' : '') +
-      (anyToday ? '' : '<p class="hint" style="color:var(--muted);font-size:14px;margin-top:10px">سجّلوا أول رضعة أو حفاض اليوم بلمسة من الأزرار أعلاه.</p>');
-  }
-
   /* ---------- Quick actions (home buttons) ---------- */
+  // One moon, two halves: each half is a side. The one whose turn it is comes selected.
   function quickFeed(b) {
     const lb = lastOf(b, ['breast']), next = lb && lb.lastSide === 'l' ? 'r' : 'l';
-    const running = timerOf(b, 'breast');
-    const body = (running ? '<div class="note">' + icon('clock') + '<span>مؤقت الرضاعة يعمل الآن، تجدونه في الصفحة الرئيسية.</span></div>' :
-      '<p class="group-h" style="margin-top:4px">رضاعة طبيعية بمؤقت</p><div class="big2">' +
-      ['r', 'l'].map((s) => '<button class="big' + (s === next && lb ? ' sug' : '') + '" data-qstart="' + s + '">' + icon('play') + '<b>ابدأ ب' + SIDE[s] + '</b>' + (s === next && lb ? '<small>مقترحة</small>' : '') + '</button>').join('') + '</div>') +
-      '<p class="group-h">أو أضيفوا</p><div class="rows">' +
-      [['breast', 'رضاعة طبيعية سابقة', 'بإدخال المدة يدويًا'], ['bottle', 'رضّاعة', 'حليب الأم أو حليب صناعي'], ['solid', 'طعام', 'وجبة أو طعام جديد']]
-        .map(([t, a, c]) => '<button class="row" data-qform="' + t + '"><span class="ev-ic ' + TYPES[t].group + '">' + icon(TYPES[t].icon) + '</span><span class="grow"><b>' + a + '</b><small>' + c + '</small></span>' + icon('chevron') + '</button>').join('') + '</div>';
+    const running = timerOf(b, 'breast'), older = BT.ageInfo(b).months >= 12, moon = !running && (!older || lb);
+    const rows = [['bottle', 'رضّاعة', 'حليب الأم أو حليب صناعي'], ['breast', 'رضاعة طبيعية سابقة', 'بإدخال المدة يدويًا'], ['solid', 'طعام', 'وجبة أو طعام جديد']];
+    if (older) rows.unshift(rows.pop());
+    const body = (running ? '<div class="note">' + icon('clock') + '<span>مؤقت الرضاعة يعمل الآن، تجدونه في الصفحة الرئيسية.</span></div>' : '') +
+      (moon ? '<p class="half-q">' + (lb ? 'آخر مرة انتهت ب' + SIDE[lb.lastSide || 'l'] : 'من أي جهة تبدؤون؟') + '</p>' +
+        '<div class="halves" role="group" aria-label="الجهة">' + ['l', 'r'].map((s) => '<button class="half ' + s + '" data-qside="' + s + '" aria-pressed="' + (s === next) + '"><b>' + SIDE[s] + '</b>' + (s === next && lb ? '<small>دورها الآن</small>' : '') + '</button>').join('') + '</div>' +
+        '<button class="btn block" id="qf-go" data-qstart="' + next + '">ابدؤوا المؤقت</button>' : '') +
+      '<div class="rows' + (moon ? ' gap' : '') + '">' +
+      rows.map(([t, a, c]) => '<button class="row" data-qform="' + t + '"><span class="ev-ic ' + TYPES[t].group + '">' + icon(TYPES[t].icon) + '</span><span class="grow"><b>' + a + '</b><small>' + c + '</small></span>' + icon('chevron') + '</button>').join('') + '</div>';
     BT.ui.openLayer(BT.ui.sheet({ id: 'qf', title: 'تغذية ' + esc(b.name), body }));
-    $$('[data-qstart]').forEach((x) => (x.onclick = () => { BT.ui.closeLayer(); startTimer(b, 'breast', x.dataset.qstart); }));
+    const go = $('#qf-go');
+    if (go) {
+      $$('[data-qside]').forEach((x) => (x.onclick = () => { go.dataset.qstart = x.dataset.qside; $$('[data-qside]').forEach((y) => y.setAttribute('aria-pressed', y === x)); }));
+      go.onclick = () => { BT.ui.closeLayer(); startTimer(b, 'breast', go.dataset.qstart); };
+    }
     $$('[data-qform]').forEach((x) => (x.onclick = () => { BT.ui.closeLayer(); openForm(b, x.dataset.qform); }));
   }
   function quickSleep(b) {
     const t = timerOf(b, 'sleep');
     if (t) return stopTimer(b, t);
-    const body = '<div class="big2"><button class="big sug" id="qs-start">' + icon('moon') + '<b>' + g(b, 'نام', 'نامت') + ' الآن</b><small>ابدأ المؤقت</small></button>' +
-      '<button class="big" id="qs-add">' + icon('clock') + '<b>نوم سابق</b><small>أدخلوا البداية والنهاية</small></button></div>' +
-      '<button class="row" id="qs-tummy" style="margin-top:12px;border-radius:var(--r);background:var(--card)"><span class="ev-ic other">' + icon('tummy') + '</span><span class="grow"><b>مؤقت وقت البطن</b><small>تمرين يقوّي الرقبة والكتفين</small></span>' + icon('chevron') + '</button>';
+    const body = '<button class="sleep-go" id="qs-start">' + BT.moon.mini(.24) + '<b>' + g(b, 'نام', 'نامت') + ' الآن</b><small>يمتلئ القمر حتى الاستيقاظ</small></button>' +
+      '<div class="rows gap"><button class="row" id="qs-add"><span class="ev-ic sleep">' + icon('clock') + '</span><span class="grow"><b>نوم سابق</b><small>أدخلوا البداية والنهاية</small></span>' + icon('chevron') + '</button>' +
+      '<button class="row" id="qs-tummy"><span class="ev-ic other">' + icon('tummy') + '</span><span class="grow"><b>مؤقت وقت البطن</b><small>تمرين يقوّي الرقبة والكتفين</small></span>' + icon('chevron') + '</button></div>';
     BT.ui.openLayer(BT.ui.sheet({ id: 'qs', title: 'النوم', body }));
     $('#qs-start').onclick = () => { BT.ui.closeLayer(); startTimer(b, 'sleep'); };
     $('#qs-add').onclick = () => { BT.ui.closeLayer(); openForm(b, 'sleep'); };
     $('#qs-tummy').onclick = () => { BT.ui.closeLayer(); startTimer(b, 'tummy'); };
   }
   function quickDiaper(b) {
-    const body = '<div class="big3">' + Object.keys(DIAPER).map((k) => '<button class="big" data-qd="' + k + '">' + icon('drop') + '<b>' + DIAPER[k] + '</b></button>').join('') + '</div>' +
-      '<p class="hint" style="color:var(--muted);font-size:14px;margin-top:12px">يُحفظ بوقت الآن. لإضافة اللون والقوام أو وقت آخر:</p>' +
+    const body = '<div class="big3">' + Object.keys(DIAPER).map((k) => '<button class="big" data-qd="' + k + '">' + '<span class="dp ' + k + '" aria-hidden="true"><i></i><i></i></span><b>' + DIAPER[k] + '</b></button>').join('') + '</div>' +
+      '<p class="hint" style="margin-top:12px">يُحفظ بوقت الآن. لإضافة اللون والقوام أو وقت آخر:</p>' +
       '<button class="btn soft block" id="qd-more" style="margin-top:8px">إضافة مع التفاصيل</button>';
     BT.ui.openLayer(BT.ui.sheet({ id: 'qd', title: 'حفاض', body }));
     $$('[data-qd]').forEach((x) => (x.onclick = async () => {
       const ev = { id: BT.uid(), type: 'diaper', t: Date.now(), kind: x.dataset.qd };
       x.disabled = true;
       try { await putEvent(b, ev); } catch (e) { x.disabled = false; return; }
-      BT.ui.closeLayer(); BT.ui.toast('حُفظ: حفاض ' + DIAPER[ev.kind] + ' · ' + clock(ev.t)); BT.ui.render();
+      BT.ui.closeLayer(); BT.ui.flash('#q-diaper'); BT.ui.toast('حُفظ: حفاض ' + DIAPER[ev.kind] + ' · ' + clock(ev.t)); BT.ui.render();
     }));
     $('#qd-more').onclick = () => { BT.ui.closeLayer(); openForm(b, 'diaper'); };
   }
   function openAdd(b) {
     const timers = [['breast', 'مؤقت رضاعة'], ['sleep', 'مؤقت نوم'], ['tummy', 'مؤقت وقت البطن']].filter(([t]) => !timerOf(b, t));
-    const body = (timers.length ? '<p class="group-h" style="margin-top:4px">ابدأ مؤقتًا</p><div class="chips">' +
+    const body = (timers.length ? '<p class="group-h" style="margin-top:4px">ابدؤوا مؤقتًا</p><div class="chips">' +
       timers.map(([t, l]) => '<button class="chip-btn" data-astart="' + t + '">' + icon('play') + l + '</button>').join('') + '</div>' : '') +
       '<p class="group-h">أضيفوا إلى السجل</p><div class="type-grid">' +
       Object.keys(TYPES).map((t) => '<button class="type" data-aform="' + t + '"><span class="ev-ic ' + TYPES[t].group + '">' + icon(TYPES[t].icon) + '</span>' + TYPES[t].label + '</button>').join('') + '</div>';
@@ -315,8 +306,8 @@ window.BT = window.BT || {};
   function seg(name, opts, val) {
     return '<div class="seg wrap-seg" role="group">' + Object.keys(opts).map((k) => '<button type="button" data-f="' + name + '" data-v="' + k + '" aria-pressed="' + (val === k) + '">' + opts[k] + '</button>').join('') + '</div>';
   }
-  const fld = (id, label, inner, opt) => '<div class="field"><label for="' + id + '">' + label + (opt ? ' <small style="color:var(--muted);font-weight:400">(اختياري)</small>' : '') + '</label>' + inner + '<span class="err" id="' + id + '-err" hidden></span></div>';
-  const fldS = (label, inner, opt) => '<div class="field"><span class="lbl">' + label + (opt ? ' <small style="color:var(--muted);font-weight:400">(اختياري)</small>' : '') + '</span>' + inner + '</div>';
+  const fld = (id, label, inner, opt) => '<div class="field"><label for="' + id + '">' + label + (opt ? ' <small class="opt">(اختياري)</small>' : '') + '</label>' + inner + '<span class="err" id="' + id + '-err" hidden></span></div>';
+  const fldS = (label, inner, opt) => '<div class="field"><span class="lbl">' + label + (opt ? ' <small class="opt">(اختياري)</small>' : '') + '</span>' + inner + '</div>';
   const inp = (id, val, attrs = '') => '<input class="input" id="' + id + '" value="' + esc(val ?? '') + '" ' + attrs + '>';
   const unit = (id, val, u, ph) => '<div class="unit">' + inp(id, val, 'inputmode="decimal" autocomplete="off" placeholder="' + ph + '"') + '<span>' + u + '</span></div>';
   const sel = (id, opts, val, blank) => '<select class="input" id="' + id + '">' + (blank ? '<option value="">' + blank + '</option>' : '') + Object.keys(opts).map((k) => '<option value="' + k + '"' + (val === k ? ' selected' : '') + '>' + opts[k] + '</option>').join('') + '</select>';
@@ -368,11 +359,11 @@ window.BT = window.BT || {};
       case 'pump': return when() + fld('e-amount', 'الكمية', unit('e-amount', d.amount, 'مل', '90')) + fldS('الجهة', seg('side', PUMPSIDE, d.side)) + note;
       case 'mood': return when() + fldS('كيف كان المزاج؟', seg('mood', MOODS, d.mood)) + note;
       case 'cry': return when('البداية') + fld('e-mins', 'المدة', unit('e-mins', d.mins, 'دقيقة', '20')) +
-        '<p class="hint" style="color:var(--muted);font-size:14px;margin-top:8px">البكاء الطويل في الأشهر الأولى شائع. إن كان البكاء مختلفًا عن المعتاد أو مع حرارة أو رفض للرضاعة فاستشيروا الطبيب.</p>' + note;
+        '<p class="hint" style="margin-top:8px">البكاء الطويل في الأشهر الأولى شائع. إن كان البكاء مختلفًا عن المعتاد أو مع حرارة أو رفض للرضاعة فاستشيروا الطبيب.</p>' + note;
       case 'temp': return when() + '<div class="grid2">' + fld('e-value', 'الحرارة', unit('e-value', d.value, '°م', '37.2')) + fld('e-method', 'طريقة القياس', sel('e-method', METHOD, d.method)) + '</div>' + note;
       case 'med': return when() + fld('e-name', 'اسم الدواء', inp('e-name', d.name, 'maxlength="60" autocomplete="off" placeholder="مثال: باراسيتامول"')) +
         fld('e-dose', 'الجرعة', inp('e-dose', d.dose, 'maxlength="40" autocomplete="off" placeholder="مثال: ٢٫٥ مل"'), true) +
-        '<p class="hint" style="color:var(--muted);font-size:14px;margin-top:8px">التزموا بالجرعة التي حددها الطبيب أو الصيدلي حسب وزن الطفل.</p>' + note;
+        '<p class="hint" style="margin-top:8px">التزموا بالجرعة التي حددها الطبيب أو الصيدلي حسب وزن الطفل.</p>' + note;
       case 'bath': return when() + note;
       case 'tummy': return when('البداية') + fld('e-mins', 'المدة', unit('e-mins', d.mins, 'دقيقة', '5')) + note;
     }
@@ -473,37 +464,48 @@ window.BT = window.BT || {};
     const feeds = all.filter((e) => e.type === 'breast' || e.type === 'bottle');
     const ml = all.filter((e) => e.type === 'bottle').reduce((a, e) => a + e.amount, 0);
     const diapers = all.filter((e) => e.type === 'diaper');
-    const prev = BT.ymd(new Date(t0 - 864e5)), next = BT.ymd(new Date(t0 + 864e5 + 3600e3));
-    const stat = (l, v, s) => '<div class="stat"><small>' + l + '</small><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
-    return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>السجل اليومي</h1>' + viewSeg('log') +
-      '<div class="daynav"><button class="icon-btn" id="d-prev" aria-label="اليوم السابق"' + (prev < b.birthDate ? ' disabled' : '') + '>' + icon('back') + '</button>' +
-      '<b>' + esc(dayLabel(key)) + '</b>' +
-      '<button class="icon-btn" id="d-next" aria-label="اليوم التالي"' + (key >= todayKey ? ' disabled' : '') + '>' + icon('chevron') + '</button></div></div></div></header>' +
-      '<main class="wrap">' + (key === todayKey ? '<div class="sec">' + timerCards(b) + '</div>' : '') +
-      '<section class="sec"><div class="stats">' +
-      stat('الرضعات', feeds.length ? num(feeds.length) : '—', ml ? num(ml) + ' مل بالرضّاعة' : '') +
-      stat('النوم', sleepMs ? dur(sleepMs) : '—', '') +
-      stat('الحفاضات', diapers.length ? num(diapers.length) : '—', diapers.length ? num(diapers.filter((x) => x.kind !== 'wet').length) + ' متسخ' : '') +
-      '</div></section>' +
-      '<div class="chips scroll" role="group" aria-label="تصفية" style="margin-top:20px">' + FILTERS.map(([k, l]) => '<button class="chip-btn" data-filter="' + k + '" aria-pressed="' + (vui.filter === k) + '">' + l + '</button>').join('') + '</div>' +
-      '<section class="sec" style="margin-top:14px" aria-label="الإدخالات">' +
+    const prev = BT.ymd(new Date(t0 - 864e5 + 3600e3)), next = BT.ymd(new Date(t0 + 864e5 + 3600e3));
+    const stat = (l, v, s) => '<div class="stat"><b>' + v + '</b><small>' + l + '</small>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
+    // The week that holds the chosen day, counted back from today
+    const back = Math.round((BT.today() - t0) / 864e5), first = Math.floor(back / 7) * 7, keys = [];
+    for (let i = first; i < first + 7; i++) { const d = BT.today(); d.setDate(d.getDate() - i); const k = BT.ymd(d); if (k >= b.birthDate) keys.push(k); }
+    const week = BT.insights.week(b, keys);
+    return BT.ui.head(b, { title: first ? 'أسبوع سابق' : 'أسبوع ' + esc(b.name), sub: week.longest ? 'أطول نومة هذا الأسبوع: ' + dur(week.longest) : 'كل سطر يوم كامل، من منتصف الليل إلى منتصف الليل', extra: viewSeg('log') }) +
+      '<main class="wrap">' + week.html(key) +
+      '<div class="daynav"><h2>' + esc(dayLabel(key)) + '</h2><button class="icon-btn" id="d-prev" aria-label="اليوم السابق"' + (prev < b.birthDate ? ' disabled' : '') + '>' + icon('back') + '</button>' +
+      '<button class="icon-btn" id="d-next" aria-label="اليوم التالي"' + (key >= todayKey ? ' disabled' : '') + '>' + icon('chevron') + '</button></div>' +
+      (key === todayKey ? timerCards(b) : '') +
+      '<div class="stats">' +
+      stat('رضعات', feeds.length ? num(feeds.length) : '—', ml ? num(ml) + ' مل بالرضّاعة' : '') +
+      stat('نوم', sleepMs ? dur(sleepMs) : '—', '') +
+      stat('حفاضات', diapers.length ? num(diapers.length) : '—', diapers.length ? num(diapers.filter((x) => x.kind !== 'wet').length) + ' متسخ' : '') +
+      '</div>' +
+      '<div class="chips fit" role="group" aria-label="تصفية">' + FILTERS.map(([k, l]) => '<button class="chip-btn" data-filter="' + k + '" aria-pressed="' + (vui.filter === k) + '">' + l + '</button>').join('') + '</div>' +
+      '<section aria-label="الإدخالات">' +
       (list.length ? '<ol class="timeline" id="tl">' + list.map((e) => item(b, e)).join('') + '</ol>'
-        : '<div class="empty-log">' + icon('log') + '<p>' + (all.length ? 'لا توجد إدخالات من هذا النوع في هذا اليوم.' : key === todayKey ? 'لم يُسجَّل شيء اليوم بعد. استخدموا زر الإضافة لتسجيل أول إدخال.' : 'لا توجد إدخالات في هذا اليوم.') + '</p></div>') +
+        : '<div class="empty-log">' + BT.moon.mini(.12) + '<p>' + (all.length ? 'لا توجد إدخالات من هذا النوع في هذا اليوم.' : key === todayKey ? 'لم يُسجَّل شيء اليوم بعد. استخدموا زر الإضافة لتسجيل أول إدخال.' : 'لا توجد إدخالات في هذا اليوم.') + '</p></div>') +
       '</section>' + BT.ui.disclaimer + '</main>' +
       '<button class="fab" id="add-ev" aria-label="إضافة إلى السجل">' + icon('plus') + '<span>إضافة</span></button>';
   }
+  // Feeds show the side as a half moon; sleep fills with its length (8 hours is full)
+  function mark(e) {
+    if (e.type === 'breast') return BT.moon.half(e.lastSide || (e.right > e.left ? 'r' : 'l'));
+    if (e.type === 'bottle') return BT.moon.mini(1, 'feed');
+    if (e.type === 'sleep') return BT.moon.mini(Math.min(1, 0.12 + 0.88 * (e.end - e.t) / (8 * HOUR)));
+    return '<span class="ev-ic ' + TYPES[e.type].group + '">' + icon(TYPES[e.type].icon) + '</span>';
+  }
   function item(b, e) {
     const T = TYPES[e.type], care = careNote(b, e);
-    const time = e.end && e.end - e.t >= MIN && e.type !== 'tummy' ? clock(e.t) + '<br><span class="ev-end">' + clock(e.end) + '</span>' : clock(e.t);
-    return '<li><button class="ev" data-ev="' + esc(e.id) + '"><span class="ev-time">' + time + '</span><span class="ev-ic ' + T.group + '">' + icon(T.icon) + '</span>' +
+    const time = clock(e.t) + (e.end && e.end - e.t >= MIN && e.type !== 'tummy' ? '<span class="ev-end">' + clock(e.end) + '</span>' : '');
+    return '<li><button class="ev" data-ev="' + esc(e.id) + '">' + mark(e) +
       '<span class="grow"><b>' + T.label + '</b><small>' + describe(b, e) + '</small>' + (e.note ? '<small class="ev-note">' + esc(e.note) + '</small>' : '') +
-      (care ? '<small class="ev-care">' + esc(fixHe(b, care)) + '</small>' : '') + '</span></button></li>';
+      (care ? '<small class="ev-care">' + esc(fixHe(b, care)) + '</small>' : '') + '</span><span class="ev-time">' + time + '</span></button></li>';
   }
   function mount(b) {
     $('#d-prev').onclick = () => { vui.day = BT.ymd(new Date(BT.parseYmd(vui.day).getTime() - 864e5 + 3600e3)); BT.ui.render(); };
     $('#d-next').onclick = () => { vui.day = BT.ymd(new Date(BT.parseYmd(vui.day).getTime() + 864e5 + 3600e3)); BT.ui.render(); };
     $$('[data-filter]').forEach((x) => (x.onclick = () => { vui.filter = x.dataset.filter; BT.ui.render(); }));
+    $$('[data-day]').forEach((x) => (x.onclick = () => { vui.day = x.dataset.day; BT.ui.render(); }));
     $$('[data-ev]').forEach((x) => (x.onclick = () => openForm(b, null, x.dataset.ev)));
     $('#add-ev').onclick = () => openAdd(b);
     bindTimers(b);
@@ -516,7 +518,7 @@ window.BT = window.BT || {};
   });
 
   // Switch between the day view and the patterns view (both under the السجل tab)
-  const viewSeg = (on) => '<nav class="seg band-seg" aria-label="عرض السجل">' + [['log', 'اليوم'], ['patterns', 'الأنماط']]
+  const viewSeg = (on) => '<nav class="seg view-seg" aria-label="عرض السجل">' + [['log', 'اليوم'], ['patterns', 'الأنماط']]
     .map(([h, t]) => '<a href="#' + h + '"' + (on === h ? ' aria-current="page"' : '') + '>' + t + '</a>').join('') + '</nav>';
 
   /* ---------- Lifecycle helpers used by app.js ---------- */
@@ -528,5 +530,5 @@ window.BT = window.BT || {};
   }
   const snap = () => (fui.draft ? { type: fui.type, editId: fui.editId, draft: fui.draft } : null);
 
-  BT.log = { TYPES, viewSeg, view, mount, homeToday, bindTimers, quickFeed, quickSleep, quickDiaper, openForm, openAdd, removeBaby, snap, timerOf, lastOf, eventsOn, eventsSince, dur, clock, describe };
+  BT.log = { TYPES, viewSeg, view, mount, timerCards, todayStats, bindTimers, quickFeed, quickSleep, quickDiaper, openForm, openAdd, removeBaby, snap, timerOf, lastOf, eventsOn, eventsSince, dur, ago, clock, describe };
 })(window.BT);

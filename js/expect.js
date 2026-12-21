@@ -70,12 +70,12 @@ window.BT = window.BT || {};
     const doms = Object.keys(E().domains);
 
     const nav = '<div class="pnav"><button class="icon-btn" id="p-prev" aria-label="المرحلة السابقة"' + (i === 0 ? ' disabled' : '') + '>' + icon('back') + '</button>' +
-      '<div><b>' + title(id) + '</b>' + (isCur ? '<small>المرحلة الحالية</small>' : '<button class="link-btn" id="p-now">العودة إلى المرحلة الحالية</button>') + '</div>' +
+      '<div>' + (isCur ? '<small>المرحلة الحالية</small>' : '<button class="link-btn" id="p-now">العودة إلى المرحلة الحالية</button>') + '</div>' +
       '<button class="icon-btn" id="p-next" aria-label="المرحلة التالية"' + (i === PERIODS.length - 1 ? ' disabled' : '') + '>' + icon('chevron') + '</button></div>';
 
     const msList = (list) => list.map((x) => {
       const d = done[x.id];
-      return '<li><button class="ms' + (d ? ' done' : '') + '" data-ms="' + x.id + '"><span class="tick">' + (d ? icon('check') : '') + '</span>' +
+      return '<li><button class="ms' + (d ? ' done' : '') + '" data-ms="' + x.id + '">' + BT.moon.mini(d ? 1 : 0, 'tick') +
         '<span class="grow">' + tx(b, x.text) + (d ? '<small>' + esc(BT.fmtDate(BT.parseYmd(d.date))) + (d.note ? ' · ' + esc(d.note) : '') + '</small>' : '') + '</span>' +
         (d && d.photo ? '<span class="ms-ph">' + photoTag(d.photo) + '</span>' : '') + '</button></li>';
     }).join('');
@@ -83,38 +83,41 @@ window.BT = window.BT || {};
     const shown = vui.dom === 'all' ? items : items.filter((x) => x.dom === vui.dom);
 
     const achieved = st().milestones.filter((r) => r.babyId === b.id).sort((x, y) => (x.date < y.date ? 1 : -1));
-    return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>ماذا أتوقع</h1><p>' + (ai.useCorrected ? 'حسب العمر المصحَّح: ' + esc(ai.correctedPhrase) : 'عمر ' + esc(b.name) + ': ' + esc(ai.phrase)) + '</p>' + nav + '</div></div></header>' +
+    // One moon per checkpoint: it fills as its skills are ticked. Choosing one opens its stage.
+    const stageOf = (k) => (k === c ? id : k === 2 ? 'w1' : 'm' + Math.max(3, CHECKS[CHECKS.indexOf(k) - 1]));
+    const short = { 2: 'شهران', 12: 'سنة', 24: 'سنتان', 36: '٣ سنوات' };
+    const grid = '<div class="moons" role="group" aria-label="مراحل المهارات">' + CHECKS.map((k) => { const p = progress(b, k);
+      return '<button data-stage="' + stageOf(k) + '" aria-pressed="' + (k === c) + '" aria-label="' + title('m' + k) + '، ' + num(p.done) + ' من ' + num(p.total) + '">' + BT.moon.mini(p.done / p.total) + '<span>' + (short[k] || num(k) + (k <= 10 ? ' أشهر' : ' شهرًا')) + '</span></button>'; }).join('') + '</div>';
+    return BT.ui.head(b, { title: title(id), sub: (isCur ? (ai.useCorrected ? 'حسب العمر المصحَّح: ' + esc(ai.correctedPhrase) : esc(b.name) + ' الآن، ' + esc(ai.phrase)) : ''), extra: nav }) +
       '<main class="wrap">' +
-      '<section class="sec stage"><p class="stage-k">' + icon('sparkle') + (isCur ? esc(b.name) + ' الآن' : 'نظرة على هذه المرحلة') + '</p><h2>' + title(id) + '</h2><p>' + summary(b, id) + '</p></section>' +
+      '<p class="stage">' + summary(b, id) + '</p>' + grid +
 
       '<section class="sec" aria-labelledby="ms-h"><div class="sec-h"><h2 id="ms-h">المهارات المتوقعة بحلول ' + title('m' + c).replace('عمر ', 'عمر ') + '</h2>' +
       '<small>' + num(pr.done) + ' من ' + num(pr.total) + '</small></div>' +
-      '<div class="meter" role="progressbar" aria-label="المهارات المسجّلة" aria-valuemin="0" aria-valuemax="' + pr.total + '" aria-valuenow="' + pr.done + '"><i style="width:' + (pr.done / pr.total * 100).toFixed(0) + '%"></i></div>' +
-      '<p class="hint" style="color:var(--muted);font-size:14px;margin:10px 0 12px">' + tx(b, 'معظم الأطفال (حوالي ٧٥٪) يصلون إلى هذه المهارات بهذا العمر. المسوا أي مهارة عندما {يتقنها|تتقنها} {name} لتسجيل التاريخ.') + '</p>' +
-      '<div class="chips scroll" role="group" aria-label="المجال">' + [['all', 'الكل']].concat(doms.map((d) => [d, E().domains[d]])).map(([k, l]) => '<button class="chip-btn" data-dom="' + k + '" aria-pressed="' + (vui.dom === k) + '">' + l + '</button>').join('') + '</div>' +
+      '<p class="hint" style="margin:10px 0 12px">' + tx(b, 'معظم الأطفال (حوالي ٧٥٪) يصلون إلى هذه المهارات بهذا العمر. المسوا أي مهارة عندما {يتقنها|تتقنها} {name} لتسجيل التاريخ.') + '</p>' +
+      '<div class="chips" role="group" aria-label="المجال">' + [['all', 'الكل']].concat(doms.map((d) => [d, E().domains[d]])).map(([k, l]) => '<button class="chip-btn" data-dom="' + k + '" aria-pressed="' + (vui.dom === k) + '">' + l + '</button>').join('') + '</div>' +
       (vui.dom === 'all'
         ? doms.map((d) => { const l = items.filter((x) => x.dom === d); return l.length ? '<p class="group-h">' + E().domains[d] + '</p><ul class="mslist">' + msList(l) + '</ul>' : ''; }).join('')
         : '<ul class="mslist" style="margin-top:12px">' + msList(shown) + '</ul>') +
       (missed.length && isCur ? '<details class="missed"><summary>' + icon('info') + 'من المراحل السابقة: ' + BT.plural(missed.length, 'skill', true) + ' لم تُسجَّل بعد</summary>' +
-        '<p class="hint" style="color:var(--muted);font-size:14px;margin:8px 0">إن كانت ' + g(b, 'لديه', 'لديها') + ' هذه المهارات فسجّلوها. وإن لم تلاحظوا بعضها، فناقشوها مع الطبيب في الزيارة القادمة؛ الاكتشاف المبكر يساعد كثيرًا.</p>' +
+        '<p class="hint" style="margin:8px 0">إن كانت ' + g(b, 'لديه', 'لديها') + ' هذه المهارات فسجّلوها. وإن لم تلاحظوا بعضها، فناقشوها مع الطبيب في الزيارة القادمة؛ الاكتشاف المبكر يساعد كثيرًا.</p>' +
         '<ul class="mslist">' + msList(missed) + '</ul></details>' : '') +
       '</section>' +
 
-      '<section class="sec grid-2"><div class="info-card"><h3>' + icon('moon') + 'النوم</h3><p>' + tx(b, bd.sleep) + '</p></div>' +
-      '<div class="info-card"><h3>' + icon('bottle') + 'التغذية</h3><p>' + tx(b, bd.feeding) + '</p></div></section>' +
-      (bd.safety ? '<div class="note" style="margin-top:12px">' + icon('info') + '<span><b>السلامة:</b> ' + tx(b, bd.safety) + '</span></div>' : '') +
+      '<section class="sec grid-2"><div class="info"><h3>النوم</h3><p>' + tx(b, bd.sleep) + '</p></div>' +
+      '<div class="info"><h3>التغذية</h3><p>' + tx(b, bd.feeding) + '</p></div></section>' +
+      (bd.safety ? '<div class="note">' + icon('info') + '<span><b>السلامة:</b> ' + tx(b, bd.safety) + '</span></div>' : '') +
 
-      '<section class="sec grid-2"><div><div class="sec-h"><h2>ما القادم</h2></div><ul class="list tight">' + bd.next.map((t) => '<li>' + icon('sparkle') + '<span>' + tx(b, t) + '</span></li>').join('') + '</ul></div>' +
-      '<div><div class="sec-h"><h2>أفكار للعب والتواصل</h2></div><ul class="list tight">' + bd.play.map((t) => '<li>' + icon('smile') + '<span>' + tx(b, t) + '</span></li>').join('') + '</ul></div></section>' +
+      '<section class="sec grid-2"><div><div class="sec-h"><h2>ما القادم</h2></div><ul class="list tight">' + bd.next.map((t) => '<li><span>' + tx(b, t) + '</span></li>').join('') + '</ul></div>' +
+      '<div><div class="sec-h"><h2>أفكار للعب والتواصل</h2></div><ul class="list tight">' + bd.play.map((t) => '<li><span>' + tx(b, t) + '</span></li>').join('') + '</ul></div></section>' +
 
-      '<section class="sec doctor" aria-labelledby="dr-h"><h2 id="dr-h">' + icon('health') + 'متى أتصل بالطبيب</h2><ul>' + bd.doctor.map((t) => '<li>' + tx(b, t) + '</li>').join('') +
+      '<section class="sec doctor" aria-labelledby="dr-h"><h2 id="dr-h">متى أتصل بالطبيب</h2><ul>' + bd.doctor.map((t) => '<li>' + tx(b, t) + '</li>').join('') +
       '<li>إذا كان لديكم أي قلق بشأن نمو ' + esc(b.name) + '، حتى لو لم يكن في القائمة. ثقوا بإحساسكم.</li></ul>' +
       '<p class="sos">في الحالات الطارئة: <b dir="ltr">999</b></p></section>' +
 
       '<section class="sec" aria-labelledby="ac-h"><div class="sec-h"><h2 id="ac-h">إنجازات ' + esc(b.name) + '</h2><small>' + (achieved.length ? BT.plural(achieved.length, 'skill', true) : '') + '</small></div>' +
       (achieved.length ? '<ol class="achv">' + achieved.slice(0, 6).map((r) => achvItem(b, r)).join('') + '</ol>' + (achieved.length > 6 ? '<button class="btn soft block" id="ac-all" style="margin-top:10px">عرض كل الإنجازات</button>' : '')
-        : '<p class="hint" style="color:var(--muted)">عندما تسجلون مهارة، تظهر هنا مع تاريخها وصورتها.</p>') + '</section>' +
+        : '<p class="hint">عندما تسجلون مهارة، تظهر هنا مع تاريخها وصورتها.</p>') + '</section>' +
       '<p class="chart-cap" style="margin-top:20px">المصادر: قوائم المراحل التطورية من مراكز السيطرة على الأمراض واتقائها والأكاديمية الأمريكية لطب الأطفال (٢٠٢٢)، وإرشادات الأكاديمية الأمريكية لطب الأطفال ومنظمة الصحة العالمية للنوم والتغذية.</p>' +
       BT.ui.disclaimer + '</main>';
   }
@@ -126,7 +129,7 @@ window.BT = window.BT || {};
   function achvItem(b, r) {
     const it = findItem(r.mid);
     if (!it) return '';
-    return '<li><button class="achv-i" data-ms="' + esc(r.mid) + '">' + (r.photo ? '<span class="achv-ph">' + photoTag(r.photo) + '</span>' : '<span class="achv-dot">' + icon('check') + '</span>') +
+    return '<li><button class="achv-i" data-ms="' + esc(r.mid) + '">' + (r.photo ? '<span class="achv-ph">' + photoTag(r.photo) + '</span>' : BT.moon.mini(1)) +
       '<span class="grow"><small>' + esc(BT.fmtDate(BT.parseYmd(r.date))) + ' · ' + esc(BT.agePhrase(BT.parseYmd(b.birthDate), BT.parseYmd(r.date))) + '</small><b>' + tx(b, it.text) + '</b>' +
       (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '</span></button></li>';
   }
@@ -136,6 +139,7 @@ window.BT = window.BT || {};
     $('#p-prev').onclick = () => go(-1);
     $('#p-next').onclick = () => go(1);
     const now = $('#p-now'); if (now) now.onclick = () => { vui.period = periodFor(guideDay(b)); BT.ui.render(); };
+    $$('[data-stage]').forEach((x) => (x.onclick = () => { vui.period = x.dataset.stage; BT.ui.render(); }));
     $$('[data-dom]').forEach((x) => (x.onclick = () => { vui.dom = x.dataset.dom; BT.ui.render(); }));
     $$('[data-ms]').forEach((x) => (x.onclick = () => openForm(b, x.dataset.ms)));
     const all = $('#ac-all'); if (all) all.onclick = () => {
@@ -154,10 +158,10 @@ window.BT = window.BT || {};
     fui.mid = mid;
     fui.draft = restore || (rec ? { date: rec.date, note: rec.note || '', photo: rec.photo || '' } : { date: BT.ymd(BT.today()), note: '', photo: '' });
     const d = fui.draft;
-    const body = '<p class="ms-title">' + tx(b, it.text) + '</p><p class="hint" style="color:var(--muted);font-size:14px">' + E().domains[it.dom] + ' · من مهارات ' + title('m' + it.check) + '</p>' +
+    const body = '<p class="ms-title">' + tx(b, it.text) + '</p><p class="hint">' + E().domains[it.dom] + ' · من مهارات ' + title('m' + it.check) + '</p>' +
       '<div class="field"><label for="ms-date">متى ' + g(b, 'أتقنها', 'أتقنتها') + '؟</label><input class="input" type="date" id="ms-date" min="' + esc(b.birthDate) + '" max="' + BT.ymd(BT.today()) + '" value="' + esc(d.date) + '"><span class="err" id="ms-date-err" hidden></span></div>' +
-      '<div class="field"><label for="ms-note">ملاحظة <small style="color:var(--muted);font-weight:400">(اختيارية)</small></label><input class="input" id="ms-note" maxlength="140" autocomplete="off" value="' + esc(d.note) + '" placeholder="مثال: ابتسمت لجدّتها أول مرة"></div>' +
-      '<div class="field"><span class="lbl">صورة <small style="color:var(--muted);font-weight:400">(اختيارية)</small></span>' +
+      '<div class="field"><label for="ms-note">ملاحظة <small class="opt">(اختيارية)</small></label><input class="input" id="ms-note" maxlength="140" autocomplete="off" value="' + esc(d.note) + '" placeholder="مثال: ابتسمت لجدّتها أول مرة"></div>' +
+      '<div class="field"><span class="lbl">صورة <small class="opt">(اختيارية)</small></span>' +
       '<div class="photo"><div class="av sq">' + (d.photo ? photoTag(d.photo) : icon('camera')) + '</div><div class="btn-row" style="flex:1">' +
       '<label class="btn soft" for="ms-photo" tabindex="0">' + icon('camera') + (d.photo ? 'تغيير الصورة' : 'إضافة صورة') + '</label>' +
       (d.photo ? '<button class="btn soft" id="ms-photo-rm" type="button">إزالة</button>' : '') + '</div><input type="file" id="ms-photo" accept="image/*" class="sr"></div></div>' +
@@ -200,10 +204,9 @@ window.BT = window.BT || {};
   /* ---------- Home card ---------- */
   function homeCard(b) {
     const id = periodFor(guideDay(b)), months = monthsOf(id), c = id === 'm36' ? 36 : nextCheck(months), pr = progress(b, c);
-    return '<section class="sec" aria-labelledby="x-h"><a class="teaser" href="#expect" style="text-decoration:none;color:inherit">' +
-      '<div><p class="g-k">' + title(id) + '</p><h2 id="x-h">ماذا تتوقعون الآن؟</h2><p>' + summary(b, id) + '</p>' +
-      '<p class="teaser-p">المهارات المتوقعة بحلول ' + title('m' + c) + ': <b>' + num(pr.done) + ' من ' + num(pr.total) + '</b></p></div>' +
-      '<img class="leaf" src="img/sprout.webp" alt="" loading="lazy"></a></section>';
+    return '<section class="sec" aria-labelledby="x-h"><div class="sec-h"><h2 id="x-h">' + title(id) + '</h2><a class="link" href="#expect">ماذا نتوقع</a></div>' +
+      '<p class="lead-p">' + summary(b, id) + '</p>' +
+      '<a class="mrow" href="#expect">' + BT.moon.mini(pr.done / pr.total) + '<span class="grow"><b>' + num(pr.done) + ' من ' + num(pr.total) + ' مهارات</b><small>متوقعة بحلول ' + title('m' + c) + '</small></span>' + icon('chevron') + '</a></section>';
   }
 
   async function removeBaby(id) {

@@ -142,25 +142,22 @@ window.BT = window.BT || {};
       summary = '<div class="g-sum empty"><h2>لم يُسجَّل ' + m.label + ' بعد</h2><p>أضيفوا أول قياس من بطاقة الطبيب أو الميزان المنزلي، وسنضعه على منحنى منظمة الصحة العالمية.</p></div>';
     } else {
       const r = last.r;
-      const pill = r && !r.na ? '<span class="pc-pill">' + pctLabel(r.pc) + '</span>' : '';
+      const pill = r && !r.na ? ' · <span class="pc-pill">' + pctLabel(r.pc) + '</span>' : '';
       const note = !r ? '' : r.na === 'early' ? '<p class="g-status">' + g(b, 'لم يبلغ', 'لم تبلغ') + ' موعد الولادة المتوقع في تاريخ هذا القياس، لذلك لا تتوفر مقارنة.</p>'
         : r.na === 'old' ? '<p class="g-status">المقارنة متاحة حتى عمر ٣ سنوات.</p>'
         : '<p class="g-status ' + status(b, key, r).tone + '">' + esc(status(b, key, r).text) + '</p>';
-      summary = '<div class="g-sum"><p class="g-k">آخر ' + m.label + '</p>' +
-        '<p class="g-v"><b>' + fmtVal(key, last.value) + '</b> ' + m.unit + pill + '</p>' +
+      summary = '<div class="g-sum">' +
+        '<p class="g-v"><span>آخر ' + m.label + '</span> <b>' + fmtVal(key, last.value) + '</b> ' + m.unit + pill + '</p>' +
         '<p class="g-when">' + esc(BT.fmtDate(BT.parseYmd(last.date))) + ' · ' + esc(ageAt(b, last.date)) + (prev ? ' · ' + changeText(key, prev, last) : '') + '</p>' + note + '</div>';
     }
 
     const rangeOpts = [['auto', 'تلقائي'], [6, num(6) + ' أشهر'], [12, 'سنة'], [24, 'سنتان'], [36, num(3) + ' سنوات']];
-    return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>النمو</h1><p>مقارنة بمعايير منظمة الصحة العالمية ' + g(b, 'للأولاد', 'للبنات') + '</p></div></div></header>' +
-      '<main class="wrap">' +
-      '<div class="seg g-tabs" role="group" aria-label="نوع القياس">' + KEYS.map((k) => '<button type="button" data-metric="' + k + '" aria-pressed="' + (k === key) + '">' + METRICS[k].label + '</button>').join('') + '</div>' +
-      '<section class="sec g-top">' + summary +
-      '<button class="btn" id="g-add">' + icon('plus') + 'إضافة قياس</button></section>' +
+    return BT.ui.head(b, { ...finding(b, key, pts), extra: '<div class="seg g-tabs" role="group" aria-label="نوع القياس">' + KEYS.map((k) => '<button type="button" data-metric="' + k + '" aria-pressed="' + (k === key) + '">' + METRICS[k].label + '</button>').join('') + '</div>' }) +
+      '<main class="wrap">' + moons(b, key, pts) +
+      '<section class="g-top">' + summary + '<button class="btn" id="g-add">إضافة قياس</button></section>' +
       fl.map((t) => '<div class="note warn" role="status">' + icon('info') + '<span>' + esc(t) + '</span></div>').join('') +
-      '<section class="sec" aria-labelledby="ch-h"><div class="sec-h"><h2 id="ch-h">منحنى ' + m.label + '</h2></div>' +
-      '<div class="card chart-card">' +
+      '<section class="sec" aria-labelledby="ch-h"><div class="sec-h"><h2 id="ch-h">على منحنى منظمة الصحة</h2></div>' +
+      '<div class="chart-card">' +
       '<div class="seg range" role="group" aria-label="المدة الظاهرة">' + rangeOpts.map(([v, t]) => '<button type="button" data-range="' + v + '" aria-pressed="' + (String(ui.range) === String(v)) + '">' + t + '</button>').join('') + '</div>' +
       '<p class="readout" id="g-read" aria-live="polite"></p>' +
       '<div class="chart" id="g-chart" role="img" aria-label="منحنى ' + m.label + ' مع خطوط المئين ٣ و١٥ و٥٠ و٨٥ و٩٧"></div>' +
@@ -170,11 +167,45 @@ window.BT = window.BT || {};
       '</div></section>' +
       '<section class="sec" aria-labelledby="hist-h"><div class="sec-h"><h2 id="hist-h">كل القياسات</h2><small>' + (recs.length ? BT.plural(recs.length, 'measure', true) : '') + '</small></div>' +
       (recs.length || b.weight || b.length || b.head ? '<div class="rows">' + recs.map((r) => histRow(b, r)).join('') + birthRow(b) + '</div>'
-        : '<p class="hint" style="color:var(--muted)">لا توجد قياسات بعد.</p>') + '</section>' +
-      '<section class="sec"><div class="note sage">' + icon('info') + '<span><b>ما معنى المئين؟</b> إذا كان ' + m.label + ' ' + esc(b.name) + ' عند المئين ٤٠، فهذا يعني أن ٤٠ من كل ١٠٠ ' + g(b, 'طفل', 'طفلة') + ' بالعمر نفسه أقل منه، و٦٠ أكثر. ' +
+        : '<p class="hint">لا توجد قياسات بعد.</p>') + '</section>' +
+      '<section class="sec"><div class="note">' + icon('info') + '<span><b>ما معنى المئين؟</b> إذا كان ' + m.label + ' ' + esc(b.name) + ' عند المئين ٤٠، فهذا يعني أن ٤٠ من كل ١٠٠ ' + g(b, 'طفل', 'طفلة') + ' بالعمر نفسه أقل منه، و٦٠ أكثر. ' +
       'المهم أن يسير النمو على مسار ثابت تقريبًا، وليس أن يكون الرقم مرتفعًا.</span></div>' +
       '<p class="chart-cap" style="margin-top:12px">المصدر: معايير نمو الطفل، منظمة الصحة العالمية (٢٠٠٦).</p></section>' +
       BT.ui.disclaimer + '</main>';
+  }
+  /* The title says what has happened since birth, in words */
+  function finding(b, key, pts) {
+    const m = METRICS[key], std = 'مقارنة بمعايير منظمة الصحة العالمية ' + g(b, 'للأولاد', 'للبنات');
+    const a = pts[0], z = pts[pts.length - 1], v = (p) => fmtVal(key, p.value) + ' ' + m.unit;
+    if (!z || a === z || z.value <= a.value) return { title: 'النمو', sub: std };
+    const from = a.birth ? 'عند الولادة' : 'في ' + BT.fmtDay(BT.parseYmd(a.date)), d = z.value - a.value, x = z.value / a.value;
+    const his = (w) => w + g(b, 'ه', 'ها');
+    const title = key === 'weight' ? (x >= 4 ? his('وزن') + ' ' + num(Math.floor(x)) + ' أضعاف وزن الولادة' : x >= 3 ? 'صار ' + his('وزن') + ' ثلاثة أضعاف' : x >= 2 ? 'تضاعف ' + his('وزن') : 'زاد ' + his('وزن') + ' ' + (d < 1 ? num(Math.round(d * 1000)) + ' غ' : dec(d, 1) + ' كغ'))
+      : key === 'length' ? g(b, 'طال ', 'طالت ') + dec(d, 1) + ' سم' : 'كبر ' + his('محيط رأس') + ' ' + dec(d, 1) + ' سم';
+    return { title: x >= 4 && key === 'weight' && !a.birth ? 'النمو' : title, sub: 'من ' + v(a) + ' ' + esc(from) + ' إلى ' + v(z) + '<br>' + std };
+  }
+  /* Birth inside now: weight is drawn by area, length and head by width */
+  function moons(b, key, pts) {
+    if (!pts.length) return '';
+    const z = pts[pts.length - 1], a = pts[0], size = (v) => (key === 'weight' ? Math.sqrt(v / z.value) : v / z.value);
+    let set = [z];
+    if (a !== z && a.value < z.value * 0.985) {
+      set = [a, z];
+      const mid = pts.slice(1, -1).filter((p) => p.value > a.value && p.value < z.value).sort((p, q) => Math.abs(size(p.value) - (size(a.value) + 1) / 2) - Math.abs(size(q.value) - (size(a.value) + 1) / 2))[0];
+      if (mid) set = [a, mid, z];
+    }
+    const R = 138, base = 292, W = 390, r = set.map((p) => size(p.value) * R);
+    const when = (p) => (p === z && p.date === BT.ymd(BT.today()) ? 'الآن' : p.birth ? 'الولادة' : p === z ? 'آخر قياس' : BT.agePhrase(BT.parseYmd(b.birthDate), BT.parseYmd(p.date)).split(' و')[0]);
+    const cls = set.length === 1 ? ['one'] : set.length === 2 ? ['one', 'three'] : ['one', 'two', 'three'];
+    let c = '', t = '';
+    for (let i = set.length - 1; i >= 0; i--) c += '<circle class="gm-' + cls[i] + '" cx="195" cy="' + (base - r[i]).toFixed(1) + '" r="' + r[i].toFixed(1) + '"/>';
+    set.forEach((p, i) => {
+      const top = base - 2 * r[i], room = i ? 2 * (r[i] - r[i - 1]) : 2 * r[0], big = i === 0 || i === set.length - 1;
+      if (room < 38) return; // no space for a label between two circles: the sentence above carries it
+      const y = i ? top + Math.min(room / 2, 34) + 4 : base - r[0], fs = i === 0 ? (r[0] > 50 ? 26 : 18) : room > 60 && big ? 24 : 16;
+      t += '<text x="195" y="' + (y - (i ? 2 : 0)).toFixed(1) + '" class="gm-t ' + cls[i] + '"><tspan style="font-size:' + fs + 'px;font-weight:500">' + fmtVal(key, p.value) + '</tspan><tspan x="195" dy="' + (fs > 16 ? 20 : 16) + '">' + esc(when(p)) + '</tspan></text>';
+    });
+    return '<div class="gm" aria-hidden="true"><svg viewBox="0 0 ' + W + ' 300">' + c + t + '</svg></div>';
   }
   function chips(b, r) {
     return KEYS.filter((k) => r[k] !== null && r[k] !== undefined && r[k] !== '').map((k) => {
@@ -256,8 +287,8 @@ window.BT = window.BT || {};
     const R = [6, 12, 24, 36].find((r) => Math.max(nowDay, maxPt) <= (r - 1) * DPM) || 36;
     const { s } = chartSvg(b, key, R, W, H, 'none');
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="direction:ltr;font-family:inherit">' +
-      '<style>.gl{stroke:#e8ddd5;stroke-width:1}.gl.v{stroke-dasharray:2 4}.tk{fill:#7a6458;font-size:11px}.tk.pc{fill:#3f7a54;font-weight:600}.b-out{fill:#3f7a54;opacity:.12}.b-in{fill:#3f7a54;opacity:.16}' +
-      '.pl{fill:none;stroke:#3f7a54;stroke-width:1;opacity:.55}.pl.med{stroke-width:1.6;opacity:.9;stroke-dasharray:5 4}.kid{fill:none;stroke:#0d6a6f;stroke-width:2.5}.dot{fill:#0d6a6f;stroke:#fff;stroke-width:2}</style>' + s + '</svg>';
+      '<style>.gl{stroke:#e3e9f1;stroke-width:1}.gl.v{stroke-dasharray:2 4}.tk{fill:#53607d;font-size:11px}.tk.pc{fill:#3d6c96;font-weight:600}.b-out{fill:#dfecf7}.b-in{fill:#c9dff1}' +
+      '.pl{fill:none;stroke:#8fbbe0;stroke-width:1;opacity:.6}.pl.med{stroke-width:1.8;opacity:1}.kid{fill:none;stroke:#14244a;stroke-width:2.5}.dot{fill:#14244a;stroke:#fff;stroke-width:2}.dot.on{fill:#e8553a}</style>' + s + '</svg>';
   }
 
   let chartObs = null;
@@ -332,9 +363,9 @@ window.BT = window.BT || {};
       '<div class="field"><label for="g-date">تاريخ القياس</label><input class="input" type="date" id="g-date" min="' + esc(b.birthDate) + '" max="' + BT.ymd(BT.today()) + '" value="' + esc(d.date) + '"' + inv('date') + '>' +
       '<span class="hint" id="g-age"></span>' + err('date') + '</div>' +
       field('weight') + field('length') + field('head') +
-      '<p class="hint" id="g-len-hint" style="color:var(--muted);font-size:14px;margin-top:8px"></p>' +
+      '<p class="hint" id="g-len-hint"></p>' +
       (errors.any ? '<p class="err" style="margin-top:8px">' + errors.any + '</p>' : '') +
-      '<div class="field"><label for="g-note">ملاحظة <small style="color:var(--muted);font-weight:400">(اختيارية)</small></label><input class="input" id="g-note" maxlength="120" placeholder="مثال: زيارة المركز الصحي" value="' + esc(d.note) + '"></div>' +
+      '<div class="field"><label for="g-note">ملاحظة <small class="opt">(اختيارية)</small></label><input class="input" id="g-note" maxlength="120" placeholder="مثال: زيارة المركز الصحي" value="' + esc(d.note) + '"></div>' +
       (warn ? '<div class="note warn" style="margin-top:16px" role="alert">' + icon('info') + '<span>' + warn + '</span></div>' : '') +
       (edit ? '<button class="btn danger block" style="margin-top:24px" id="g-del" type="button">' + icon('trash') + 'حذف هذا القياس</button>' : '');
     const foot = '<button class="btn block" id="g-save" type="button">' + icon('check') + (warn ? 'نعم، القيمة صحيحة، احفظ' : edit ? 'حفظ التغييرات' : 'حفظ القياس') + '</button>';
@@ -420,22 +451,22 @@ window.BT = window.BT || {};
     BT.ui.render();
   }
 
-  /* ---------- Home card ---------- */
+  /* ---------- Home ---------- */
   function homeCard(b) {
     const cells = KEYS.map((k) => {
       const pts = points(b, k), last = pts[pts.length - 1];
-      if (!last) return '<div class="fact"><small>' + METRICS[k].label + '</small><b><span style="margin:0">—</span></b></div>';
+      if (!last) return '<div class="fact"><small>' + METRICS[k].label + '</small><b class="none">—</b></div>';
       const r = last.r;
-      return '<div class="fact"><small>' + METRICS[k].label + '</small><b>' + fmtVal(k, last.value) + '<span>' + METRICS[k].unit + '</span></b>' +
+      return '<div class="fact"><small>' + METRICS[k].label + '</small><b>' + fmtVal(k, last.value) + ' <span>' + METRICS[k].unit + '</span></b>' +
         '<small>' + (r && !r.na ? pctLabel(r.pc) + '<br>' : '') + esc(BT.fmtDay(BT.parseYmd(last.date))) + '</small></div>';
     }).join('');
     const anyFlag = KEYS.some((k) => flags(b, k).length);
     const has = KEYS.some((k) => points(b, k).length);
     return '<section class="sec" aria-labelledby="gh-h"><div class="sec-h"><h2 id="gh-h">آخر القياسات</h2><a class="link" href="#growth">المنحنيات</a></div>' +
-      '<div class="facts g3">' + cells + '</div>' +
-      (anyFlag ? '<a class="note warn" href="#growth" style="margin-top:10px;text-decoration:none;color:inherit">' + icon('info') + '<span>هناك ما يستحق المتابعة في قسم النمو.</span></a>' : '') +
-      (!has ? '<p class="hint" style="color:var(--muted);font-size:14px;margin-top:10px">أضيفوا أول قياس ليظهر هنا مع المئين.</p>' : '') +
-      '</section>';
+      '<div class="facts">' + cells + '</div>' +
+      (anyFlag ? '<a class="note warn" href="#growth">' + icon('info') + '<span>هناك ما يستحق المتابعة في قسم النمو.</span></a>' : '') +
+      (!has ? '<p class="hint">أضيفوا أول قياس ليظهر هنا مع المئين.</p>' : '') +
+      '<button class="btn soft sm-btn" id="q-measure">إضافة قياس</button></section>';
   }
 
   const snap = () => (ui.draft ? { draft: ui.draft, editId: ui.editId } : null);

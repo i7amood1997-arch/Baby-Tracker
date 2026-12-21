@@ -193,7 +193,6 @@ window.BT = window.BT || {};
     edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 8.5l3 3"/>',
     trash: '<path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    sparkle: '<path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
     swap: '<path d="M7 7.5h12l-3.5-3.5M17 16.5H5l3.5 3.5"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.2"/>',
     breast: '<path d="M4 9.5c0 5 3.6 9 8 9s8-4 8-9"/><circle cx="12" cy="13.5" r="1.6"/><path d="M8 5.5c1.2-1 2.6-1.5 4-1.5s2.8.5 4 1.5"/>',
@@ -207,20 +206,16 @@ window.BT = window.BT || {};
     tummy: '<path d="M3 18h18"/><circle cx="6.5" cy="12" r="2.5"/><path d="M9 14h7.5a3 3 0 0 1 3 3v1"/><path d="M12 14l-1.5-3"/>',
     play: '<path d="M8 5.5v13l10-6.5z"/>',
     pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
-    stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   };
   const icon = (n, cls = '') => '<svg class="ic ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || '') + '</svg>';
 
-  /* Placeholder portrait for a baby without a photo (illustrations made with Magnific).
-     A baby whose sex is not chosen yet gets a plain camera mark. */
-  function babyArt(b) {
-    if (!b || (b.sex !== 'f' && b.sex !== 'm')) return '<span class="av-empty">' + icon('camera') + '</span>';
-    return '<img src="img/baby-' + (b.sex === 'f' ? 'girl' : 'boy') + '.webp" alt="" loading="lazy" decoding="async">';
-  }
-  // Photo or illustration. Photos are data: URLs we produced ourselves (canvas → JPEG).
+  // Photo, or the first letter of the name on a pale moon. Photos are data: URLs we
+  // produced ourselves (canvas → JPEG).
   const avatar = (b) => (b && /^data:image\/(jpeg|png|webp);base64,/.test(b.photo || '')
-    ? '<img src="' + esc(b.photo) + '" alt="">' : babyArt(b));
+    ? '<img src="' + esc(b.photo) + '" alt="">'
+    : b && (b.name || '').trim() ? '<span class="av-l" aria-hidden="true">' + esc(Array.from(b.name.trim())[0]) + '</span>' : '<span class="av-l">' + icon('camera') + '</span>');
 
   Object.assign(BT, {
     esc, num, dec, plural, pad, today, ymd, parseYmd, addMonths, diff, dayDiff, agePhrase,

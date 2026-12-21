@@ -158,18 +158,17 @@ window.BT = window.BT || {};
     const obs = enough ? observations(b, last7, prev7, cur) : [];
 
     const seg = BT.log.viewSeg('patterns');
-    const head = '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>الأنماط</h1><p>ما يكشفه سجل ' + esc(b.name) + ' عن يومه</p>' + seg + '</div></div></header>';
+    const lead = obs[0];
+    const head = BT.ui.head(b, { title: enough && lead ? lead.title : 'الأنماط', sub: enough && lead ? lead.text : 'ما يكشفه سجل ' + esc(b.name) + ' عن يومه', extra: seg });
 
     if (!enough) {
       const need = 3 - cur.days;
-      return head + '<main class="wrap"><section class="sec empty-log"><img class="empty-art" src="img/sprout.webp" alt="">' +
-        '<h2 style="color:var(--ink);margin-top:8px">نحتاج بضعة أيام من التسجيل</h2>' +
+      return head + '<main class="wrap"><section class="sec empty-log">' + BT.moon.mini(cur.days / 3) +
+        '<h2>نحتاج بضعة أيام من التسجيل</h2>' +
         '<p>تظهر الأنماط بعد تسجيل ٣ أيام على الأقل خلال الأسبوع الأخير. ' + (cur.days ? 'لديكم ' + BT.plural(cur.days, 'day', true) + ' حتى الآن، ' : '') + 'بقي ' + BT.plural(need, 'day', true) + '.</p>' +
-        '<a class="btn" href="#log" style="margin-top:16px;text-decoration:none">' + icon('plus') + 'إلى السجل اليومي</a></section>' + BT.ui.disclaimer + '</main>';
+        '<a class="btn" href="#log">إلى السجل اليومي</a></section>' + BT.ui.disclaimer + '</main>';
     }
 
-    const lead = obs[0];
     const kpi = (label, val, unitTxt, c, p, fmt) => {
       let ch = '';
       if (c != null && p != null && p > 0) {
@@ -182,7 +181,6 @@ window.BT = window.BT || {};
     const ns = normFor(BT.NORMS.sleep, corrMonths(b));
     return head + '<main class="wrap">' +
       '<div class="seg range-seg" role="group" aria-label="المدة">' + [7, 14, 30].map((r) => '<button type="button" data-irange="' + r + '" aria-pressed="' + (R === r) + '">آخر ' + (r === 7 ? num(7) + ' أيام' : num(r) + ' يومًا') + '</button>').join('') + '</div>' +
-      (lead ? '<section class="sec lead"><p class="lead-k">' + icon(lead.k) + 'أبرز ما لاحظناه</p><h2>' + lead.title + '</h2><p>' + lead.text + '</p></section>' : '') +
       '<section class="sec" aria-labelledby="k-h"><div class="sec-h"><h2 id="k-h">متوسط اليوم</h2><small>آخر ٧ أيام مكتملة</small></div><div class="kpis">' +
       kpi('النوم', cur.sleep ? hours(cur.sleep) : null, 'ساعة', cur.sleep, before.sleep, (x) => dur(x)) +
       kpi(corrMonths(b) >= 12 ? 'الوجبات' : 'الرضعات', cur.feeds ? BT.dec(cur.feeds, 1) : null, 'يوميًا', cur.feeds, before.feeds, (x) => BT.dec(x, 1)) +
@@ -191,40 +189,46 @@ window.BT = window.BT || {};
       '</div></section>' +
       (obs.length > 1 ? '<section class="sec" aria-labelledby="o-h"><div class="sec-h"><h2 id="o-h">ملاحظات</h2></div><div class="obs">' +
         obs.slice(1).map((o) => '<div class="ob ' + (o.tone || '') + '">' + icon(o.k) + '<div><b>' + o.title + '</b><p>' + o.text + '</p></div></div>').join('') + '</div></section>' : '') +
-      '<section class="sec" aria-labelledby="sl-h"><div class="sec-h"><h2 id="sl-h">خط النوم</h2><small>كل صف يوم كامل</small></div>' + sleepChart(stats) + '</section>' +
+      '<section class="sec" aria-labelledby="sl-h"><div class="sec-h"><h2 id="sl-h">خط النوم</h2><small>كل سطر يوم كامل</small></div>' + sleepChart(stats) + '</section>' +
       '<section class="sec" aria-labelledby="tr-h"><div class="sec-h"><h2 id="tr-h">الاتجاه اليومي</h2></div>' +
-      bars('ساعات النوم', stats, (s) => (s.hasSleep ? s.sleepMs / 36e5 : null), (v) => BT.dec(v, 1), 'var(--sleep-ink)', ns ? [ns.lo, ns.hi] : null) +
-      bars(corrMonths(b) >= 12 ? 'الوجبات' : 'الرضعات', stats, (s) => (s.hasFeed ? s.feeds.length : null), (v) => num(v), 'var(--feed-ink)') +
-      bars('الحفاضات', stats, (s) => (s.hasDiaper ? s.diapers : null), (v) => num(v), 'var(--diaper-ink)') +
+      bars('ساعات النوم', stats, (s) => (s.hasSleep ? s.sleepMs / 36e5 : null), (v) => BT.dec(v, 1), 'var(--ink)', ns ? [ns.lo, ns.hi] : null) +
+      bars(corrMonths(b) >= 12 ? 'الوجبات' : 'الرضعات', stats, (s) => (s.hasFeed ? s.feeds.length : null), (v) => num(v), 'var(--coral)') +
+      bars('الحفاضات', stats, (s) => (s.hasDiaper ? s.diapers : null), (v) => num(v), 'var(--sky-mid)') +
       (ns ? '<p class="chart-cap">المنطقة المظللة في النوم: المدى المعتاد لهذا العمر (' + num(ns.lo) + '–' + num(ns.hi) + ' ساعة).</p>' : '') + '</section>' +
       weekly(b, by) +
       '<p class="chart-cap" style="margin-top:20px">المتوسطات محسوبة من الأيام التي فيها تسجيل فقط، ولا يدخل فيها اليوم الحالي. المدى المعتاد للنوم: الأكاديمية الأمريكية لطب النوم ومؤسسة النوم الوطنية؛ للرضاعة والحفاضات: الأكاديمية الأمريكية لطب الأطفال.</p>' +
       BT.ui.disclaimer + '</main>';
   }
 
-  // Sleep timeline: one row per day, midnight to midnight, time running right → left
+  // One line per day, midnight to midnight, time running right → left: sleep as pills, feeds as dots
+  function dayLine(s) {
+    const t1 = s.t0 + DAY, now = Date.now(), today = now < t1 && now >= s.t0;
+    const blocks = s.sleeps.map((e) => [Math.max(e.t, s.t0), Math.min(e.end, t1, now), e.kind]);
+    const tm = BT.log.timerOf(BT.ui.active(), 'sleep');
+    if (tm && tm.start < t1 && now > s.t0) blocks.push([Math.max(tm.start, s.t0), Math.min(now, t1), 'live']);
+    const pc = (t) => ((t - s.t0) / DAY * 100).toFixed(2) + '%';
+    return '<span class="sl-track"><i class="sl-line" style="width:' + (today ? pc(now) : '100%') + '"></i>' +
+      blocks.filter(([a, z]) => z > a).map(([a, z, k]) => '<i class="blk ' + (k === 'night' ? 'night' : k === 'live' ? 'live' : 'nap') + '" style="inset-inline-start:' + pc(a) + ';width:' + Math.max(1.4, (z - a) / DAY * 100).toFixed(2) + '%"></i>').join('') +
+      s.feeds.map((e) => '<i class="feed" style="inset-inline-start:' + pc(e.t) + '"></i>').join('') + '</span>';
+  }
+  const ticks = () => { const T = [[0, '١٢ ص'], [25, '٦ ص'], [50, '١٢ م'], [75, '٦ م'], [100, '١٢ ص']]; return '<div class="sl-row sl-axis" aria-hidden="true"><span class="sl-day"></span><span class="sl-track">' + T.map(([p, t]) => '<b style="inset-inline-start:' + p + '%">' + t + '</b>').join('') + '</span></div>'; };
+  const key = (split) => '<div class="sl-key"><span><i class="blk night"></i>' + (split ? 'نوم الليل' : 'نوم') + '</span>' + (split ? '<span><i class="blk nap"></i>قيلولة</span>' : '') + '<span><i class="feed"></i>رضعة أو وجبة</span></div>';
+  const dayName = (k) => (k === keyOf(BT.today()) ? 'اليوم' : esc(weekday(k)));
   function sleepChart(stats) {
-    const rows = stats.slice().reverse().map((s) => {
-      const t1 = s.t0 + DAY, now = Date.now();
-      const blocks = s.sleeps.map((e) => [Math.max(e.t, s.t0), Math.min(e.end, t1, now), e.kind]);
-      const tm = BT.log.timerOf(BT.ui.active(), 'sleep');
-      if (tm && tm.start < t1 && now > s.t0) blocks.push([Math.max(tm.start, s.t0), Math.min(now, t1), 'live']);
-      const pos = (a, z) => 'inset-inline-start:' + ((a - s.t0) / DAY * 100).toFixed(2) + '%;width:' + Math.max(0.4, (z - a) / DAY * 100).toFixed(2) + '%';
-      return '<div class="sl-row"><span class="sl-day">' + esc(weekday(s.key)) + ' <small>' + num(BT.parseYmd(s.key).getDate()) + '</small></span><div class="sl-track">' +
-        blocks.filter(([a, z]) => z > a).map(([a, z, k]) => '<i class="blk ' + (k === 'night' ? 'night' : k === 'live' ? 'live' : 'nap') + '" style="' + pos(a, z) + '"></i>').join('') +
-        s.feeds.map((e) => '<i class="feed" style="inset-inline-start:' + ((e.t - s.t0) / DAY * 100).toFixed(2) + '%"></i>').join('') + '</div></div>';
-    }).join('');
-    const ticks = [[0, '١٢ ص'], [25, '٦ ص'], [50, '١٢ م'], [75, '٦ م'], [100, '١٢ ص']];
-    const label = (t) => (BT.state.settings.digits === 'arab' ? t : t.replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
-    return '<div class="card sl"><div class="sl-key"><span><i class="blk night"></i>نوم الليل</span><span><i class="blk nap"></i>قيلولة</span><span><i class="feed"></i>رضعة أو وجبة</span></div>' +
-      rows + '<div class="sl-row sl-axis"><span class="sl-day"></span><div class="sl-track">' + ticks.map(([p, t]) => '<b style="inset-inline-start:' + p + '%">' + label(t) + '</b>').join('') + '</div></div></div>';
+    return '<div class="sl split">' + stats.slice().reverse().map((s) => '<div class="sl-row"><span class="sl-day">' + (stats.length > 7 ? esc(weekday(s.key)) + ' <small>' + num(BT.parseYmd(s.key).getDate()) + '</small>' : dayName(s.key)) + '</span>' + dayLine(s) + '</div>').join('') + ticks() + key(true) + '</div>';
+  }
+  // The same lines for the السجل tab, where each one opens its day
+  function week(b, keys) {
+    const by = index(b), stats = keys.map((k) => dayStats(b, by, k));
+    const longest = Math.max(0, ...stats.map((s) => (s.longest ? s.longest.end - s.longest.t : 0)));
+    return { longest, html: (sel) => '<div class="sl wk-lines" role="group" aria-label="أيام الأسبوع">' + stats.map((s) => '<button class="sl-row" data-day="' + s.key + '" aria-pressed="' + (s.key === sel) + '" aria-label="' + esc(weekday(s.key) + ' ' + BT.fmtDay(BT.parseYmd(s.key))) + '"><span class="sl-day">' + dayName(s.key) + '</span>' + dayLine(s) + '</button>').join('') + ticks() + key(false) + '</div>' };
   }
 
   // Daily bars, oldest on the right (RTL), with an optional shaded typical range
   function bars(title, stats, get, fmt, color, band) {
     const vals = stats.map(get), max = Math.max(1, ...vals.filter((v) => v != null), band ? band[1] : 0) * 1.12;
     const showVals = stats.length <= 14, today = keyOf(BT.today());
-    return '<div class="card bars-card"><p class="bars-t">' + title + '</p><div class="bars" style="--c:' + color + '">' +
+    return '<div class="bars-card"><p class="bars-t">' + title + '</p><div class="bars" style="--c:' + color + '">' +
       (band ? '<div class="band-zone" style="bottom:' + (band[0] / max * 100).toFixed(1) + '%;height:' + ((band[1] - band[0]) / max * 100).toFixed(1) + '%"></div>' : '') +
       stats.map((s, i) => {
         const v = vals[i];
@@ -254,5 +258,5 @@ window.BT = window.BT || {};
     $$('[data-irange]').forEach((x) => (x.onclick = () => { vui.range = +x.dataset.irange; BT.ui.render(); }));
   }
 
-  BT.insights = { view, mount, dayStats, summarize };
+  BT.insights = { view, mount, week, dayStats, summarize };
 })(window.BT);

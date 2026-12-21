@@ -74,7 +74,8 @@ window.BT = window.BT || {};
       ['diaper', '20:15', 0, { kind: 'wet' }], ['sleep', '20:30', '+06:45', { kind: 'night' }],
     ],
   };
-  function days(babies) {
+  // A sleep going on right now becomes a running timer (collected in `live`)
+  function days(babies, live = []) {
     const out = [], now = Date.now();
     babies.forEach((b) => {
       const plan = DAY_PLAN[b.id];
@@ -88,6 +89,7 @@ window.BT = window.BT || {};
           const t = at(start, j);
           // naps grow a little longer over the fortnight, so the patterns view has a trend to show
           const e = end ? at(end, j + (extra.kind === 'nap' ? Math.round((13 - back) * 1.6) : 0)) : null;
+          if (type === 'sleep' && t < now && e > now) live.push({ id: b.id + '_sleep', babyId: b.id, type, start: t, demo: true });
           if ((e || t) > now || t < BT.parseYmd(b.birthDate).getTime()) return;
           const ev = { id: 'demo-e-' + b.id.slice(5) + '-' + key + '-' + i, type, t, note: '', ...extra };
           if (e) ev.end = e;

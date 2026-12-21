@@ -1,7 +1,7 @@
-/* نَمَا — Stage 1: app shell, onboarding, baby profiles, home, settings. */
+/* نَمَا — app shell: state, sheets, onboarding, baby profiles, settings, routing, motion. */
 (function (BT) {
   'use strict';
-  const { esc, num, dec, icon, avatar, g } = BT;
+  const { esc, num, icon, avatar, g } = BT;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -29,6 +29,7 @@
     if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
     else if (viewerTheme) root.setAttribute('data-theme', viewerTheme);
     else root.removeAttribute('data-theme');
+    if (BT.ui) sky(document.body.dataset.sky || null, false);
   }
 
   /* ---------- Toast ---------- */
@@ -111,6 +112,7 @@
       $('#dlg-ok').onclick = () => { answered = true; closeLayer(); resolve(true); };
     });
   }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => sky(document.body.dataset.sky || null, false));
   document.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeLayer(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && layer().classList.contains('open')) { e.preventDefault(); closeLayer(); }
@@ -124,94 +126,43 @@
   });
 
   /* ---------- Shared pieces ---------- */
-  const brandMark = '<img class="brand-ic" src="icons/icon-192.png" alt="" width="28" height="28">';
+  // Heading of every screen except home: a large title, then the baby and settings.
+  // `sub` is plain HTML below the title; `extra` sits under it (tabs, period arrows).
+  function head(b, { title, sub = '', extra = '', back = '' }) {
+    return '<header class="top"><div class="wrap">' +
+      (back ? '<a class="back" href="#' + back + '">' + icon('back') + ({ home: 'الرئيسية', health: 'الصحة' })[back] + '</a>' : '') +
+      '<div class="top-h"><h1' + (title.length > 24 ? ' class="long"' : '') + '>' + title + '</h1><div class="top-a">' +
+      '<button class="av-btn" id="switch" aria-label="تبديل الطفل، الحالي: ' + esc(b.name) + '"><span class="av">' + avatar(b) + '</span></button>' +
+      '<button class="icon-btn" id="open-settings" aria-label="الإعدادات">' + icon('settings') + '</button></div></div>' +
+      (sub ? '<p class="top-s">' + sub + '</p>' : '') + extra + '</div></header>';
+  }
 
-  function topBar(b) {
-    return '<div class="bar">' +
-      '<div class="brand">' + brandMark + '<span>نَمَا</span></div>' +
-      (b ? '<button class="chip" id="switch" aria-label="تبديل الطفل، الحالي: ' + esc(b.name) + '"><span class="av">' + avatar(b) + '</span><span>' + esc(b.name) + '</span>' + icon('swap') + '</button>' : '') +
-      '<button class="icon-btn" id="open-settings" aria-label="الإعدادات">' + icon('settings') + '</button></div>';
+  /* ---------- The sky: day while awake, night while asleep (home only) ---------- */
+  const GROUND = { light: '#ffffff', dark: '#0c142b' }, SKY = { light: '#b9d7ef', dark: '#2c4f80', night: '#17264a' };
+  const isDark = () => getComputedStyle(root).colorScheme === 'dark' || (!/^(light|dark)$/.test(getComputedStyle(root).colorScheme) && matchMedia('(prefers-color-scheme: dark)').matches);
+  let skyT = 0;
+  function sky(mode, animate) {
+    const B = document.body, was = B.dataset.sky || '';
+    if (was !== (mode || '')) {
+      B.classList.toggle('sky-move', !!(animate && was && mode && !reduced()));
+      clearTimeout(skyT); skyT = setTimeout(() => B.classList.remove('sky-move'), 1300);
+      if (mode) B.dataset.sky = mode; else delete B.dataset.sky;
+    }
+    const t = isDark() ? 'dark' : 'light', c = !mode ? GROUND[t] : mode === 'night' ? SKY.night : SKY[t];
+    $$('meta[name=theme-color]').forEach((m) => { if (m.content !== c) m.content = c; });
   }
 
   const disclaimer = '<p class="disclaimer">' + icon('info') +
     '<span>نَمَا دليل يساعد الوالدين على المتابعة، ولا يغني عن استشارة طبيب الأطفال. في الحالات الطارئة اتصلوا بالرقم <b dir="ltr">' + '999' + '</b>.</span></p>';
 
-  /* ---------- Home ---------- */
-  function ring(p) {
-    const r = 46, c = 2 * Math.PI * r;
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-track" cx="50" cy="50" r="' + r + '" fill="none" stroke-width="5"/>' +
-      '<circle class="ring-fill" cx="50" cy="50" r="' + r + '" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) +
-      '" stroke-dashoffset="' + (c * (1 - p)).toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>';
-  }
-
-  function nextLine(b, a) {
-    const verb = g(b, 'يُكمل', 'تُكمل');
-    const what = a.nextMonth === 1 ? g(b, 'شهره الأول', 'شهرها الأول')
-      : a.nextMonth === 12 ? g(b, 'عامه الأول', 'عامها الأول')
-      : a.nextMonth < 24 ? BT.plural(a.nextMonth, 'month', true)
-      : (a.nextMonth % 12 === 0 ? '' : BT.plural(Math.floor(a.nextMonth / 12), 'year') + ' و') + (a.nextMonth % 12 === 0
-          ? BT.plural(a.nextMonth / 12, 'year', true) : BT.plural(a.nextMonth % 12, 'month'));
-    if (a.daysToNext <= 0) return verb + ' اليوم ' + what;
-    return verb + ' ' + what + ' بعد ' + BT.plural(a.daysToNext, 'day', true);
-  }
-
-  function homeView(b) {
-    const a = BT.ageInfo(b);
-    const nw = (t) => '<span class="nw">' + esc(t) + '</span>'; // keep each date or time on one line
-    const born = nw(BT.fmtDate(a.birth)) + (state.settings.hijri ? ' · ' + nw(BT.fmtHijri(a.birth)) : '');
-    const time = b.birthTime ? ' · ' + nw(BT.fmtTime(b.birthTime)) : '';
-    const corrected = a.useCorrected
-      ? '<div class="wrap"><div class="corrected">' + icon('sparkle') + '<div><small>العمر المصحَّح (' + g(b, 'وُلد', 'وُلدت') + ' في الأسبوع ' + num(b.gaWeeks) + ')</small>' +
-        '<b>' + esc(a.correctedPhrase) + '</b><small>نعتمده لمتابعة النمو والتطور حتى عمر سنتين.</small></div></div></div>'
-      : '';
-    const asleep = BT.log.timerOf(b, 'sleep');
-    const quick = [['bottle', BT.ageInfo(b).months >= 12 ? 'وجبة' : 'رضاعة', 'q-feed'], ['moon', asleep ? g(b, 'استيقظ', 'استيقظت') : 'نوم', 'q-sleep'], ['drop', 'حفاض', 'q-diaper'], ['ruler', 'قياس', 'q-measure']];
-    const facts = [
-      ['الوزن', b.weight, 'كغ', 2], ['الطول', b.length, 'سم', 1], ['محيط الرأس', b.head, 'سم', 1],
-    ];
-    return '' +
-      '<header class="band"><div class="wrap">' + topBar(b) +
-      '<div class="hero"><div class="ring">' + ring(a.monthProgress) + '<div class="av">' + avatar(b) + '</div></div>' +
-      '<div><p class="age-label">عمر ' + esc(b.name) + ' اليوم</p>' +
-      '<h1 class="age">' + esc(a.phrase) + '</h1>' +
-      '<p class="born">' + g(b, 'وُلد', 'وُلدت') + ' في ' + born + time + '</p>' +
-      '<p class="next">' + icon('sparkle') + esc(nextLine(b, a)) + '</p>' +
-      (b.demo ? '<br><span class="demo-tag">بيانات تجريبية</span>' : '') + '</div></div>' +
-      '</div></header>' + corrected +
-      '<main class="wrap">' + BT.extras.homeBanner(b) +
-      '<section class="sec" aria-labelledby="q-h"><div class="sec-h"><h2 id="q-h">سجّل بسرعة</h2><small>بلمسة واحدة</small></div>' +
-      '<div class="quick">' + quick.map(([i, t, id]) => '<button class="q' + (id === 'q-sleep' && asleep ? ' live' : '') + '" id="' + id + '"><span class="qi ' + ({ 'q-feed': 'feed', 'q-sleep': 'sleep', 'q-diaper': 'diaper', 'q-measure': 'other' })[id] + '">' + icon(i) + '</span>' + t + '</button>').join('') + '</div></section>' +
-      '<div class="home-grid">' +
-      '<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">اليوم</h2><small>' + esc(BT.fmtDate(a.now)) + '</small></div>' +
-      BT.log.homeToday(b) + '</section>' +
-      BT.expect.homeCard(b) +
-      BT.journal.homeCard(b) +
-      '</div>' +
-      BT.health.homeCard(b) +
-      BT.growth.homeCard(b) +
-      '<section class="sec" aria-labelledby="b-h"><div class="sec-h"><h2 id="b-h">عند الولادة</h2>' +
-      '<button class="btn ghost" style="min-height:40px;padding:0 14px;font-size:15px" id="edit-active">' + icon('edit') + 'تعديل</button></div>' +
-      '<div class="facts">' +
-      facts.map(([l, v, u, p]) => '<div class="fact"><small>' + l + '</small><b>' + (v ? dec(v, p) + '<span>' + u + '</span>' : '<span style="margin:0">لم يُسجَّل</span>') + '</b></div>').join('') +
-      '<div class="fact"><small>مدة الحمل</small><b>' + num(b.gaWeeks || 40) + '<span>' + (BT.isPreterm(b) ? 'أسبوعًا · مبكّر' : 'أسبوعًا') + '</span></b></div>' +
-      '</div></section>' +
-      disclaimer + '</main>';
-  }
-
-
-
   /* ---------- Welcome (first run) ---------- */
   function welcomeView() {
-    return '<section class="welcome"><div class="art">' + welcomeArt() + '</div>' +
-      '<div class="txt"><div><h1>أهلًا بكم في نَمَا</h1>' +
-      '<p>رفيقكم في متابعة نمو طفلكم يومًا بيوم: قياساته، وعاداته، وما يمكن توقّعه في كل مرحلة، بلغة واضحة ومطمئنة.</p>' +
-      '<button class="btn" id="start">' + icon('plus') + 'أضيفوا طفلكم</button>' +
-      '<button class="btn ghost" id="try-demo">جرّبوا ببيانات تجريبية</button></div></div></section>';
+    return '<section class="welcome"><div class="moon-box" id="moon-box"></div>' +
+      '<div class="txt"><h1>نَمَا</h1>' +
+      '<p>قمر يتبع يوم طفلكم: يكتمل حين يستيقظ، ويتناقص كلما اقترب موعد نومه. ومعه قياساته وعاداته وتطعيماته وما يُتوقع في كل مرحلة.</p>' +
+      '<button class="btn block" id="start">أضيفوا طفلكم</button>' +
+      '<button class="btn ghost block" id="try-demo">جرّبوا ببيانات تجريبية</button></div></section>';
   }
-  // Illustration made with Magnific (transparent, so it sits on the band in both themes)
-  const welcomeArt = () => '<img src="img/welcome.webp" alt="رضيع نائم على هلال بين النجوم" width="900" height="900" decoding="async">';
-
-
   /* ---------- Baby form (add / edit), three steps ---------- */
   const STEPS = ['عن الطفل', 'الولادة', 'القياسات عند الولادة'];
   const emptyDraft = () => ({ name: '', sex: '', birthDate: '', birthTime: '', gaWeeks: 40, weight: '', length: '', head: '', photo: '' });
@@ -234,8 +185,8 @@
     const he = d.sex === 'f' ? 'ها' : 'ه';
     let body = '';
     if (s === 0) {
-      body = '<div class="field"><span class="lbl">الصورة <small style="color:var(--muted);font-weight:400">(اختيارية)</small></span>' +
-        '<div class="photo"><div class="av">' + avatar({ sex: d.sex, photo: d.photo }) + '</div>' +
+      body = '<div class="field"><span class="lbl">الصورة <small class="opt">(اختيارية)</small></span>' +
+        '<div class="photo"><div class="av">' + avatar({ name: d.name, photo: d.photo }) + '</div>' +
         '<div class="btn-row" style="flex:1"><label class="btn soft" for="f-photo" tabindex="0">' + icon('camera') + (d.photo ? 'تغيير الصورة' : 'إضافة صورة') + '</label>' +
         (d.photo ? '<button class="btn soft" id="f-photo-rm" type="button">إزالة</button>' : '') + '</div>' +
         '<input type="file" id="f-photo" accept="image/*" class="sr"></div></div>' +
@@ -246,13 +197,13 @@
     } else if (s === 1) {
       const opts = []; for (let w = 24; w <= 42; w++) opts.push('<option value="' + w + '"' + (+d.gaWeeks === w ? ' selected' : '') + '>' + num(w) + ' أسبوعًا' + (w === 40 ? ' (في الموعد)' : w < 37 ? ' · مبكّر' : '') + '</option>');
       body = '<div class="grid2"><div class="field"><label for="f-date">تاريخ الولادة</label><input class="input" type="date" id="f-date" max="' + BT.ymd(BT.today()) + '" value="' + esc(d.birthDate) + '"' + inv('birthDate') + '>' + err('birthDate') + '</div>' +
-        '<div class="field"><label for="f-time">الوقت <small style="color:var(--muted);font-weight:400">(اختياري)</small></label><input class="input" type="time" id="f-time" value="' + esc(d.birthTime) + '"></div></div>' +
+        '<div class="field"><label for="f-time">الوقت <small class="opt">(اختياري)</small></label><input class="input" type="time" id="f-time" value="' + esc(d.birthTime) + '"></div></div>' +
         '<div class="field"><label for="f-ga">مدة الحمل عند الولادة</label><select class="input" id="f-ga">' + opts.join('') + '</select>' +
         '<span class="hint">إن لم تكونوا متأكدين، اتركوها ٤٠ أسبوعًا.</span></div>' +
-        (+d.gaWeeks < BT.PRETERM ? '<div class="note sage" style="margin-top:16px">' + icon('sparkle') + '<span>' + g({ sex: d.sex }, 'وُلد', 'وُلدت') + ' قبل الموعد بـ' + num(40 - d.gaWeeks) + ' ' + (40 - d.gaWeeks <= 10 ? 'أسابيع' : 'أسبوعًا') +
+        (+d.gaWeeks < BT.PRETERM ? '<div class="note" style="margin-top:16px">' + icon('info') + '<span>' + g({ sex: d.sex }, 'وُلد', 'وُلدت') + ' قبل الموعد بـ' + num(40 - d.gaWeeks) + ' ' + (40 - d.gaWeeks <= 10 ? 'أسابيع' : 'أسبوعًا') +
           '. سنستخدم العمر المصحَّح لمتابعة نمو' + he + ' وتطوّر' + he + ' حتى عمر سنتين، وهذا ما يوصي به أطباء الأطفال.</span></div>' : '');
     } else {
-      body = '<p class="hint" style="color:var(--muted);margin-top:8px">تجدونها في بطاقة الخروج من المستشفى أو في كتيّب صحة الطفل. كلها اختيارية ويمكن إضافتها لاحقًا.</p>' +
+      body = '<p class="hint">تجدونها في بطاقة الخروج من المستشفى أو في كتيّب صحة الطفل. كلها اختيارية ويمكن إضافتها لاحقًا.</p>' +
         '<div class="field"><label for="f-w">الوزن</label><div class="unit"><input class="input" id="f-w" inputmode="decimal" placeholder="3.2" value="' + esc(d.weight) + '"' + inv('weight') + '><span>كغ</span></div>' + err('weight') + '</div>' +
         '<div class="grid2"><div class="field"><label for="f-l">الطول</label><div class="unit"><input class="input" id="f-l" inputmode="decimal" placeholder="50" value="' + esc(d.length) + '"' + inv('length') + '><span>سم</span></div>' + err('length') + '</div>' +
         '<div class="field"><label for="f-h">محيط الرأس</label><div class="unit"><input class="input" id="f-h" inputmode="decimal" placeholder="34.5" value="' + esc(d.head) + '"' + inv('head') + '><span>سم</span></div>' + err('head') + '</div></div>' +
@@ -262,7 +213,7 @@
       (s > 0 ? '<button class="btn soft" id="f-prev" type="button">' + icon('back') + 'السابق</button>' : '') +
       '<button class="btn" id="f-next" type="button">' + (s < 2 ? 'التالي' + icon('chevron') : icon('check') + (edit ? 'حفظ التغييرات' : 'حفظ')) + '</button></div>';
     const top = '<div class="steps" aria-label="الخطوة ' + num(s + 1) + ' من ' + num(3) + '">' + STEPS.map((_, i) => '<i class="' + (i <= s ? 'on' : '') + '"></i>').join('') + '</div>' +
-      '<p style="padding:0 20px;color:var(--muted);font-size:14px">' + num(s + 1) + ' من ' + num(3) + ' · ' + STEPS[s] + '</p>';
+      '<p class="step-t">' + num(s + 1) + ' من ' + num(3) + ' · ' + STEPS[s] + '</p>';
     openLayer(sheet({ id: 'bf', title: edit ? 'تعديل الملف' : 'طفل جديد', top, body, foot }), {
       noFocus: Object.keys(errors).length > 0,
       onClose: () => { ui.draft = null; ui.editingId = null; snapshot(); },
@@ -405,7 +356,7 @@
     const cur = active();
     const rows = state.babies.map((b) => '<button class="row" data-pick="' + esc(b.id) + '"' + (b === cur ? ' aria-current="true"' : '') + '><span class="av">' + avatar(b) + '</span>' +
       '<span class="grow"><b>' + esc(b.name) + '</b><small>' + esc(BT.ageInfo(b).phrase) + (b.demo ? ' · تجريبي' : '') + '</small></span>' +
-      (b === cur ? '<span style="color:var(--accent)">' + icon('check') + '</span>' : '') + '</button>').join('');
+      (b === cur ? icon('check') : '') + '</button>').join('');
     openLayer(sheet({ id: 'sw', title: 'أطفالي', body: '<div class="rows">' + rows + '</div>',
       foot: '<button class="btn block" id="sw-add">' + icon('plus') + 'إضافة طفل</button>' }));
     $$('[data-pick]', layer()).forEach((r) => (r.onclick = async () => { closeLayer(); await saveSettings({ activeBabyId: r.dataset.pick }); render(); }));
@@ -426,7 +377,7 @@
       '<p class="group-h">الأطفال</p><div class="rows">' +
       state.babies.map((b) => '<button class="row" data-edit="' + esc(b.id) + '"><span class="av">' + avatar(b) + '</span><span class="grow"><b>' + esc(b.name) + '</b><small>' +
         esc(BT.fmtDate(BT.parseYmd(b.birthDate))) + (b.demo ? ' · تجريبي' : '') + '</small></span>' + icon('edit') + '</button>').join('') +
-      '<button class="row" id="st-add"><span class="av" style="display:grid;place-items:center;color:var(--accent)">' + icon('plus') + '</span><span class="grow"><b>إضافة طفل</b></span></button></div>' +
+      '<button class="row" id="st-add"><span class="av">' + icon('plus') + '</span><span class="grow"><b>إضافة طفل</b></span></button></div>' +
 
       '<p class="group-h">العرض</p><div class="rows">' +
       '<div class="row static"><span class="grow"><b>شكل الأرقام</b></span><div class="seg" style="width:150px">' + segBtn('digits', 'latn', '<span data-keep-digits>123</span>') + segBtn('digits', 'arab', '<span data-keep-digits>١٢٣</span>') + '</div></div>' +
@@ -435,17 +386,17 @@
 
       '<p class="group-h">المزيد</p><div class="rows">' +
       '<a class="row" href="#reminders" data-close>' + icon('clock') + '<span class="grow"><b>التذكيرات</b><small>الرضعة القادمة، التطعيمات، والمواعيد</small></span>' + icon('chevron') + '</a>' +
-      '<a class="row" href="#journal" data-close>' + icon('sparkle') + '<span class="grow"><b>الذكريات</b><small>اللحظات الأولى بالصور</small></span>' + icon('chevron') + '</a>' +
+      '<a class="row" href="#journal" data-close>' + icon('camera') + '<span class="grow"><b>الذكريات</b><small>اللحظات الأولى بالصور</small></span>' + icon('chevron') + '</a>' +
       '<a class="row" href="#report" data-close>' + icon('log') + '<span class="grow"><b>تقرير للطبيب</b><small>ملخص قابل للطباعة والمشاركة</small></span>' + icon('chevron') + '</a>' +
       '<button class="row" id="st-install">' + icon('plus') + '<span class="grow"><b>إضافة إلى الشاشة الرئيسية</b><small>استخدموا نَمَا كتطبيق على الهاتف</small></span>' + icon('chevron') + '</button></div>' +
 
       '<p class="group-h">البيانات</p><div class="rows">' +
-      '<div class="row static"><span class="grow"><small style="font-size:15px;color:var(--ink)">' + WHERE[BT.store.kind] + '</small></span></div>' +
+      '<div class="row static"><span class="grow">' + WHERE[BT.store.kind] + '</span></div>' +
       '<button class="row" id="st-export">' + icon('check') + '<span class="grow"><b>حفظ نسخة احتياطية</b><small>ملف يحتوي على كل بياناتكم</small></span></button>' +
       '<label class="row" for="st-import" tabindex="0">' + icon('swap') + '<span class="grow"><b>استعادة من نسخة احتياطية</b><small>تستبدل كل البيانات الحالية</small></span></label><input type="file" id="st-import" accept=".json,application/json" class="sr">' +
       (hasDemo
         ? '<button class="row" id="st-demo-clear">' + icon('trash') + '<span class="grow"><b>حذف البيانات التجريبية</b><small>تبقى ملفاتكم الحقيقية كما هي</small></span></button>'
-        : '<button class="row" id="st-demo">' + icon('sparkle') + '<span class="grow"><b>إضافة بيانات تجريبية</b><small>طفلان بأعمار مختلفة لتجربة التطبيق</small></span></button>') +
+        : '<button class="row" id="st-demo">' + icon('moon') + '<span class="grow"><b>إضافة بيانات تجريبية</b><small>طفلان بأعمار مختلفة لتجربة التطبيق</small></span></button>') +
       '<button class="row danger" id="st-reset">' + icon('trash') + '<span class="grow"><b>مسح كل البيانات</b><small>يحذف كل الملفات والإعدادات</small></span></button></div>' +
 
       '<p class="group-h">عن نَمَا</p><div class="note">' + icon('info') + '<span>نَمَا دليل يساعد الوالدين على المتابعة ولا يغني عن طبيب الأطفال. تعتمد المعلومات على إرشادات منظمة الصحة العالمية والأكاديمية الأمريكية لطب الأطفال، وجدول التطعيمات على وزارة الصحة في مملكة البحرين. في الطوارئ اتصلوا بالرقم <b dir="ltr">999</b>.</span></div>';
@@ -478,17 +429,18 @@
 
   async function loadDemo() {
     const add = BT.demo.make().filter((d) => !state.babies.some((b) => b.id === d.id));
-    const recs = BT.demo.growth(add), days = BT.demo.days(add), ms = BT.demo.milestones(add), hs = BT.demo.health(add), js = BT.demo.journal(add), rs = BT.demo.reminders(add);
+    const recs = BT.demo.growth(add), live = [], days = BT.demo.days(add, live), ms = BT.demo.milestones(add), hs = BT.demo.health(add), js = BT.demo.journal(add), rs = BT.demo.reminders(add);
     try {
       for (const b of add) await BT.store.put('babies', b);
       for (const r of recs) await BT.store.put('growth', r);
       for (const d of days) await BT.store.put('days', d);
+      for (const t of live) await BT.store.put('timers', t);
       for (const m of ms) await BT.store.put('milestones', m);
       for (const x of hs) await BT.store.put('health', x);
       for (const x of js) await BT.store.put('journal', x);
       for (const x of rs) await BT.store.put('reminders', x);
     } catch (e) { return; }
-    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.milestones.push(...ms); state.health.push(...hs); state.journal.push(...js); state.reminders.push(...rs); sortBabies();
+    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.timers.push(...live); state.milestones.push(...ms); state.health.push(...hs); state.journal.push(...js); state.reminders.push(...rs); sortBabies();
     await saveSettings({ activeBabyId: add[0] ? add[0].id : state.settings.activeBabyId });
     ui.welcome = false;
     toast('أُضيفت بيانات تجريبية.');
@@ -540,13 +492,18 @@
       app.classList.add('bare');
       app.innerHTML = welcomeView();
       BT.fixDigits(app);
+      sky('day', false);
+      BT.home.leave();
+      BT.moon.mount($('#moon-box')).classList.remove('can-drag');
+      BT.moon.start(.12); BT.moon.set(1, false, 2200);
       $('#start').onclick = () => openBabyForm();
       $('#try-demo').onclick = loadDemo;
       return;
     }
     nav.hidden = false;
     app.classList.remove('bare');
-    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : ui.tab === 'journal' ? BT.journal.view(b) : ui.tab === 'reminders' ? BT.extras.remindersView(b) : ui.tab === 'report' ? BT.extras.reportView(b) : BT.health.view(b);
+    if (ui.tab !== 'home') { sky(null); BT.home.leave(); }
+    app.innerHTML = ui.tab === 'home' ? BT.home.view(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : ui.tab === 'journal' ? BT.journal.view(b) : ui.tab === 'reminders' ? BT.extras.remindersView(b) : ui.tab === 'report' ? BT.extras.reportView(b) : BT.health.view(b);
     if (ui.tab === 'journal') BT.journal.mount(b);
     if (ui.tab === 'reminders') BT.extras.mountReminders(b);
     if (ui.tab === 'report') BT.extras.mountReport(b);
@@ -556,6 +513,7 @@
     if (ui.tab === 'growth') BT.growth.mount(b);
     if (ui.tab === 'log') BT.log.mount(b);
     if (ui.tab === 'home') {
+      BT.home.mount(b);
       BT.extras.bindHome(b);
       BT.log.bindTimers(b);
       $('#q-feed').onclick = () => BT.log.quickFeed(b);
@@ -564,6 +522,8 @@
     }
     const qm = $('#q-measure'); if (qm) qm.onclick = () => BT.growth.openForm(b);
     $$('#nav a').forEach((a) => (a.getAttribute('href') === '#' + (NAV_OF[ui.tab] || ui.tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    const nd = BT.health.nextDue(b), hl = $('#nav a[href="#health"]');
+    hl.classList.toggle('has-due', !!nd && (nd.s === 'due' || nd.s === 'late'));
     const sw = $('#switch'); if (sw) sw.onclick = openSwitcher;
     $('#open-settings').onclick = openSettings;
     const ea = $('#edit-active'); if (ea) ea.onclick = () => openBabyForm(b.id);
@@ -571,7 +531,6 @@
     syncSegs(app);
     syncNav();
     flashJust();
-    if (ui.tab === 'home') playHome(b);
     if (!keepLayer && !layer().classList.contains('open')) document.title = 'نَمَا · ' + b.name;
   }
 
@@ -613,14 +572,14 @@
   // Bottom navigation: a single indicator slides to the current tab
   let navReady = false;
   function syncNav(animate) {
-    const nav = $('#nav'), ind = $('.nav-ind'), on = $('#nav a[aria-current=page] .pill');
+    const nav = $('#nav'), ind = $('.nav-ind'), on = $('#nav a[aria-current=page]');
     if (!nav || !ind || nav.hidden) return;
     nav.classList.add('has-ind');
     if (!on) { ind.classList.remove('on'); return; }
     const box = nav.querySelector('.in').getBoundingClientRect(), r = on.getBoundingClientRect();
     if (!box.width) return;
     ind.classList.toggle('moving', navReady && animate !== false && !reduced());
-    ind.style.transform = 'translate(' + (r.left - box.left) + 'px,' + (r.top - box.top) + 'px)';
+    ind.style.transform = 'translateX(' + (r.left - box.left + r.width / 2 - 13) + 'px)';
     ind.classList.add('on');
     navReady = true;
   }
@@ -636,23 +595,6 @@
       el.addEventListener('animationend', () => el.classList.remove('just'), { once: true });
     }));
   }
-
-  // Home's authored moment: the month ring draws in and the portrait settles.
-  // Plays when home opens or the baby changes, not on every small update.
-  let homeShownFor = null;
-  function playHome(b) {
-    const key = b.id + '|' + ui.tab;
-    if (homeShownFor === key || reduced()) { homeShownFor = key; return; }
-    homeShownFor = key;
-    const fill = $('.ring-fill'), av = $('.ring .av');
-    if (fill && fill.animate) {
-      const c = parseFloat(fill.getAttribute('stroke-dasharray')), end = parseFloat(fill.getAttribute('stroke-dashoffset'));
-      fill.animate([{ strokeDashoffset: c }, { strokeDashoffset: end }], { duration: 1100, delay: 120, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' });
-    }
-    if (av && av.animate) av.animate([{ opacity: 0, transform: 'scale(.88)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' });
-  }
-  // Leaving home lets the moment play again next time
-  addEventListener('hashchange', () => { if (ui.tab !== 'home') homeShownFor = null; });
 
   // Sheets can be dragged down to dismiss (by the handle or the title row)
   function dragToDismiss(L) {
@@ -687,7 +629,7 @@
   }
 
   /* ---------- Helpers shared with feature modules (growth.js, later stages) ---------- */
-  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active, shrinkPhoto, flash, reload: () => load().then(() => { readHash(); render(); }) };
+  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, head, sky, disclaimer, openBabyForm, snapshot, active, shrinkPhoto, flash, reload: () => load().then(() => { readHash(); render(); }) };
 
   // Read every collection into memory (at start-up and after restoring a backup)
   async function load() {

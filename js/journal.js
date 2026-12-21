@@ -25,18 +25,17 @@ window.BT = window.BT || {};
     });
     const used = new Set(items.map((j) => j.title));
     const suggest = PRESETS.map((p) => tx(b, p)).filter((p) => !used.has(p)).slice(0, 6);
-    return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>ذكريات ' + esc(b.name) + '</h1><p>اللحظات الأولى التي لا تريدون نسيانها</p></div></div></header>' +
+    return BT.ui.head(b, { title: 'ذكريات ' + esc(b.name), sub: 'اللحظات الأولى التي لا تريدون نسيانها، وقمر كل ليلة منها', back: 'home' }) +
       '<main class="wrap">' +
-      (suggest.length ? '<section class="sec"><p class="group-h" style="margin-top:0">أضيفوا لحظة</p><div class="chips">' +
+      (suggest.length ? '<section class="sec"><div class="chips">' +
         suggest.map((p) => '<button class="chip-btn" data-jpreset="' + esc(p) + '">' + icon('plus') + esc(p) + '</button>').join('') +
         '<button class="chip-btn" data-jpreset="">' + icon('plus') + 'لحظة أخرى</button></div></section>' : '') +
       (items.length ? groups.map((gp) => '<section class="sec"><h2 class="j-month">' + esc(gp.label) + '</h2><div class="j-grid">' +
-        gp.items.map((j) => '<button class="j-card' + (j.photo ? ' has-ph' : '') + '" data-jedit="' + esc(j.id) + '">' + (j.photo ? photoTag(j.photo) : '<span class="j-ph"><img src="img/keepsake.webp" alt="" loading="lazy"></span>') +
+        gp.items.map((j) => '<button class="j-card' + (j.photo ? ' has-ph' : '') + '" data-jedit="' + esc(j.id) + '">' + (j.photo ? photoTag(j.photo) : '<span class="j-ph">' + BT.moon.realMini(j.date) + '</span>') +
           '<span class="j-txt"><small>' + esc(BT.fmtDate(BT.parseYmd(j.date))) + ' · ' + esc(BT.agePhrase(BT.parseYmd(b.birthDate), BT.parseYmd(j.date))) + '</small><b>' + esc(j.title) + '</b>' + (j.note ? '<span>' + esc(j.note) + '</span>' : '') + '</span></button>').join('') +
         '</div></section>').join('')
-        : '<section class="sec empty-log"><img class="empty-art" src="img/keepsake.webp" alt=""><h2 style="color:var(--ink);margin-top:8px">لا توجد ذكريات بعد</h2><p>اختاروا لحظة من الأعلى، وأضيفوا صورة وكلمات تتذكرونها بها.</p></section>') +
-      '<p class="chart-cap" style="margin-top:20px">تُصغَّر الصور لتوفير المساحة.</p>' + BT.ui.disclaimer + '</main>' +
+        : '<section class="sec empty-log">' + BT.moon.realMini(b.birthDate) + '<h2>لا توجد ذكريات بعد</h2><p>اختاروا لحظة من الأعلى، وأضيفوا صورة وكلمات تتذكرونها بها.</p></section>') +
+      '<p class="chart-cap">تُصغَّر الصور لتوفير المساحة.</p>' + BT.ui.disclaimer + '</main>' +
       '<button class="fab" id="j-add" aria-label="إضافة ذكرى">' + icon('plus') + '<span>ذكرى</span></button>';
   }
 
@@ -51,7 +50,7 @@ window.BT = window.BT || {};
       (d.photo ? '<button class="btn soft" id="j-photo-rm" type="button">إزالة</button>' : '') + '</div><input type="file" id="j-photo" accept="image/*" class="sr">' +
       '<div class="field"><label for="j-title">اللحظة</label><input class="input" id="j-title" maxlength="60" autocomplete="off" value="' + esc(d.title) + '" placeholder="مثال: أول ابتسامة"><span class="err" id="j-title-err" hidden></span></div>' +
       '<div class="field"><label for="j-date">التاريخ</label><input class="input" type="date" id="j-date" min="' + esc(b.birthDate) + '" max="' + BT.ymd(BT.today()) + '" value="' + esc(d.date) + '"><span class="err" id="j-date-err" hidden></span></div>' +
-      '<div class="field"><label for="j-note">ماذا حدث؟ <small style="color:var(--muted);font-weight:400">(اختياري)</small></label><textarea class="input" id="j-note" rows="3" maxlength="500" placeholder="' + esc(tx(b, 'مثال: {ابتسم|ابتسمت} عندما غنّت له جدته'.replace('له جدته', '{له جدته|لها جدتها}'))) + '">' + esc(d.note) + '</textarea></div>' +
+      '<div class="field"><label for="j-note">ماذا حدث؟ <small class="opt">(اختياري)</small></label><textarea class="input" id="j-note" rows="3" maxlength="500" placeholder="' + esc(tx(b, 'مثال: {ابتسم|ابتسمت} عندما غنّت له جدته'.replace('له جدته', '{له جدته|لها جدتها}'))) + '">' + esc(d.note) + '</textarea></div>' +
       (j ? '<button class="btn danger block" id="j-del" style="margin-top:20px">' + icon('trash') + 'حذف الذكرى</button>' : '');
     BT.ui.openLayer(BT.ui.sheet({ id: 'jf', title: j ? 'ذكرى' : 'ذكرى جديدة', body, foot: '<button class="btn block" id="j-save">' + icon('check') + 'حفظ</button>' }), {
       onClose: () => { fui.draft = null; BT.ui.snapshot(); },
@@ -91,10 +90,10 @@ window.BT = window.BT || {};
   }
 
   function homeCard(b) {
-    const items = list(b), last = items[0], photos = items.filter((j) => j.photo).slice(0, 3);
-    return '<section class="sec"><a class="j-home" href="#journal">' +
-      (photos.length ? '<span class="j-stack">' + photos.map((j) => photoTag(j.photo)).join('') + '</span>' : '<span class="j-stack"><img src="img/keepsake.webp" alt="" loading="lazy"></span>') +
-      '<span class="grow"><small>ذكريات ' + esc(b.name) + '</small><b>' + (last ? esc(last.title) : 'سجّلوا أول ذكرى') + '</b><small>' + (last ? esc(BT.fmtDate(BT.parseYmd(last.date))) + (items.length > 1 ? ' · ' + BT.plural(items.length, 'memory', true) : '') : 'أول ابتسامة، أول سن، أول خطوة…') + '</small></span>' + icon('chevron') + '</a></section>';
+    const items = list(b), last = items[0], photo = items.find((j) => j.photo);
+    return '<section class="sec" aria-labelledby="jh-h"><div class="sec-h"><h2 id="jh-h">ذكريات</h2><a class="link" href="#journal">' + (items.length > 1 ? 'كل الذكريات' : 'إضافة') + '</a></div><a class="mrow" href="#journal">' +
+      (photo ? '<span class="mrow-ph">' + photoTag(photo.photo) + '</span>' : BT.moon.realMini(last ? last.date : b.birthDate)) +
+      '<span class="grow"><b>' + (last ? esc(last.title) : 'سجّلوا أول ذكرى') + '</b><small>' + (last ? esc(BT.fmtDate(BT.parseYmd(last.date))) + (items.length > 1 ? ' · ' + BT.plural(items.length, 'memory', true) : '') : 'أول ابتسامة، أول سن، أول خطوة…') + '</small></span>' + icon('chevron') + '</a></section>';
   }
 
   async function removeBaby(id) {

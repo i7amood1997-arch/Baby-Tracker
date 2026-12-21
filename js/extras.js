@@ -62,10 +62,9 @@ window.BT = window.BT || {};
   function homeBanner(b) {
     const d = dueNow(b);
     if (!d.length) return '';
-    return '<section class="sec rem-list" aria-label="تذكيرات">' + d.map((r) => '<div class="rem"><span class="ev-ic ' + (r.kind === 'feed' ? 'feed' : r.kind === 'vax' ? 'other' : 'sleep') + '">' + icon(r.kind === 'feed' ? 'bottle' : r.kind === 'vax' ? 'health' : 'clock') + '</span>' +
-      '<span class="grow"><b>' + esc(r.text) + '</b><small>' + esc(r.sub) + '</small></span>' +
-      (r.kind === 'vax' ? '<a class="btn soft sm-btn" href="#health">عرض</a>' : '') +
-      '<button class="btn soft sm-btn" data-rdone="' + esc(r.id) + '">' + (r.kind === 'custom' ? 'تم' : 'إخفاء') + '</button></div>').join('') + '</section>';
+    return '<div class="rem-list" role="group" aria-label="تذكيرات">' + d.map((r) => '<div class="rem"><span class="grow"><b>' + esc(r.text) + '</b>' + (r.kind === 'custom' ? '<small>' + esc(r.sub) + '</small>' : '') + '</span>' +
+      (r.kind === 'vax' ? '<a class="link" href="#health">عرض</a>' : '') +
+      '<button class="link" data-rdone="' + esc(r.id) + '">' + (r.kind === 'custom' ? 'تم' : 'إخفاء') + '</button></div>').join('') + '</div>';
   }
   async function dismiss(b, id) {
     const r = dueNow(b).find((x) => x.id === id);
@@ -102,17 +101,16 @@ window.BT = window.BT || {};
     const f = remOf(b, 'feed') || { on: false, every: 180 }, v = remOf(b, 'vax') || { on: true, days: 3 };
     const notif = (() => { try { return 'Notification' in window ? Notification.permission : 'unsupported'; } catch (e) { return 'unsupported'; } })();
     const every = [120, 150, 180, 210, 240];
-    return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>التذكيرات</h1><p>لا تفوّتوا رضعة أو تطعيمًا أو موعدًا</p></div></div></header><main class="wrap">' +
+    return BT.ui.head(b, { title: 'التذكيرات', sub: 'لا تفوّتوا رضعة أو تطعيمًا أو موعدًا', back: 'home' }) + '<main class="wrap">' +
       '<section class="sec"><div class="rows">' +
       '<label class="row" for="r-feed"><span class="ev-ic feed">' + icon('bottle') + '</span><span class="grow"><b>الرضعة القادمة</b><small>تذكير بعد مدة من آخر رضعة مسجّلة</small></span><input type="checkbox" class="switch" id="r-feed"' + (f.on ? ' checked' : '') + '></label>' +
       '<div class="row static"><label class="grow" for="r-every"><b>بعد</b></label><select class="input" id="r-every" style="width:auto;min-height:44px">' + every.map((m) => '<option value="' + m + '"' + (f.every === m ? ' selected' : '') + '>' + BT.log.dur(m * 60e3) + '</option>').join('') + '</select></div>' +
       '<label class="row" for="r-vax"><span class="ev-ic other">' + icon('health') + '</span><span class="grow"><b>التطعيمات</b><small>قبل موعد التطعيم القادم</small></span><input type="checkbox" class="switch" id="r-vax"' + (v.on ? ' checked' : '') + '></label>' +
       '<div class="row static"><label class="grow" for="r-days"><b>قبل الموعد بـ</b></label><select class="input" id="r-days" style="width:auto;min-height:44px">' + [1, 3, 7].map((d) => '<option value="' + d + '"' + (v.days === d ? ' selected' : '') + '>' + BT.plural(d, 'day', true) + '</option>').join('') + '</select></div>' +
       '</div></section>' +
-      '<section class="sec"><div class="sec-h"><h2>مواعيد وتذكيرات أخرى</h2><button class="btn ghost sm-btn" id="r-add">' + icon('plus') + 'تذكير</button></div>' +
-      (customs(b).length ? '<div class="rows">' + customs(b).map((c) => '<button class="row" data-redit="' + esc(c.id) + '"><span class="ev-ic sleep">' + icon('clock') + '</span><span class="grow"><b' + (c.done ? ' style="text-decoration:line-through;color:var(--muted)"' : '') + '>' + esc(c.title) + '</b><small>' + esc(BT.fmtDate(new Date(c.at))) + ' · ' + BT.log.clock(c.at) + (c.done ? ' · تم' : '') + '</small></span>' + icon('edit') + '</button>').join('') + '</div>'
-        : '<p class="hint" style="color:var(--muted)">مثل: فحص الشهر الرابع، أو موعد طبيب الأسنان.</p>') + '</section>' +
+      '<section class="sec"><div class="sec-h"><h2>مواعيد وتذكيرات أخرى</h2><button class="link" id="r-add">إضافة تذكير</button></div>' +
+      (customs(b).length ? '<div class="rows">' + customs(b).map((c) => '<button class="row" data-redit="' + esc(c.id) + '"><span class="ev-ic sleep">' + icon('clock') + '</span><span class="grow"><b' + (c.done ? ' class="struck"' : '') + '>' + esc(c.title) + '</b><small>' + esc(BT.fmtDate(new Date(c.at))) + ' · ' + BT.log.clock(c.at) + (c.done ? ' · تم' : '') + '</small></span>' + icon('edit') + '</button>').join('') + '</div>'
+        : '<p class="hint">مثل: فحص الشهر الرابع، أو موعد طبيب الأسنان.</p>') + '</section>' +
       '<section class="sec"><div class="note">' + icon('info') + '<span>تظهر التذكيرات داخل التطبيق في الصفحة الرئيسية، وتُفحص كل نصف دقيقة أثناء فتحه. ' +
       (notif === 'granted' ? 'إشعارات الجهاز مفعّلة وتظهر أثناء فتح التطبيق.' : notif === 'default' ? '' : notif === 'denied' ? 'إشعارات الجهاز مرفوضة في إعدادات المتصفح.' : 'لا يدعم هذا العرض إشعارات الجهاز.') + '</span></div>' +
       (notif === 'default' ? '<button class="btn soft block" id="r-perm" style="margin-top:10px">تفعيل إشعارات الجهاز</button>' : '') + '</section>' +
@@ -235,27 +233,26 @@ window.BT = window.BT || {};
       sec('أسئلة الوالدين لهذه الزيارة', ul(h.questions.filter((q) => !q.done).map((q) => esc(q.text)))) +
       '<footer>أُعدّ هذا التقرير من سجلات الوالدين في تطبيق نَمَا، وهو للمساعدة في النقاش مع الطبيب ولا يُعد تشخيصًا. منحنيات النمو: منظمة الصحة العالمية (٢٠٠٦). المراحل التطورية: CDC/AAP (٢٠٢٢).</footer></div>';
   }
-  const REPORT_CSS = '.rep{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#1d1410;background:#fff;line-height:1.6;max-width:820px;margin:0 auto;padding:28px;direction:rtl}' +
-    '.rep header{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #f4a576;padding-bottom:14px;margin-bottom:10px}.rep h1{font-size:30px;margin:0}.rep header p{margin:2px 0;color:#5a4a41;font-size:14px}' +
-    '.rep .brand{font-weight:700;font-size:22px;color:#a1471b;text-align:left}.rep .brand small{display:block;font-weight:400;font-size:12px;color:#7a6458}' +
-    '.rep section{margin-top:18px;break-inside:avoid}.rep h2{font-size:18px;margin:0 0 8px;color:#0d6a6f;border-bottom:1px solid #eee;padding-bottom:4px}' +
-    '.rep table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.rep th,.rep td{border:1px solid #e6ddd6;padding:6px 8px;text-align:right}.rep th{background:#fbf3ee}' +
-    '.rep .flag{background:#fff1dc;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}.rep .muted{color:#7a6458;font-size:13px}.rep ul{margin:4px 0;padding-right:20px}' +
-    '.rep .charts{display:grid;grid-template-columns:1fr;gap:8px}.rep figure{margin:0;text-align:center}.rep figure svg{max-width:100%;height:auto}.rep figcaption{font-size:12px;color:#7a6458}' +
-    '.rep footer{margin-top:24px;border-top:1px solid #eee;padding-top:10px;font-size:12px;color:#7a6458}';
+  const REPORT_CSS = '.rep{font-family:Alexandria,Tahoma,sans-serif;color:#14244a;background:#fff;line-height:1.6;max-width:820px;margin:0 auto;padding:28px;direction:rtl}' +
+    '.rep header{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #b9d7ef;padding-bottom:14px;margin-bottom:10px}.rep h1{font-size:30px;margin:0}.rep header p{margin:2px 0;color:#46536f;font-size:14px}' +
+    '.rep .brand{font-weight:700;font-size:22px;color:#14244a;text-align:left}.rep .brand small{display:block;font-weight:400;font-size:12px;color:#53607d}' +
+    '.rep section{margin-top:18px;break-inside:avoid}.rep h2{font-size:18px;margin:0 0 8px;color:#14244a;border-bottom:1px solid #dde4ee;padding-bottom:4px}' +
+    '.rep table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.rep th,.rep td{border:1px solid #dde4ee;padding:6px 8px;text-align:right}.rep th{background:#f1f6fb}' +
+    '.rep .flag{background:#fdeae5;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}.rep .muted{color:#53607d;font-size:13px}.rep ul{margin:4px 0;padding-right:20px}' +
+    '.rep .charts{display:grid;grid-template-columns:1fr;gap:8px}.rep figure{margin:0;text-align:center}.rep figure svg{max-width:100%;height:auto}.rep figcaption{font-size:12px;color:#53607d}' +
+    '.rep footer{margin-top:24px;border-top:1px solid #dde4ee;padding-top:10px;font-size:12px;color:#53607d}';
 
   function reportView(b) {
-    return '<header class="band no-print"><div class="wrap">' + BT.ui.topBar(b) +
-      '<div class="page-title"><h1>تقرير للطبيب</h1><p>ملخص النمو والتطعيمات والعادات لمشاركته مع طبيب الأطفال</p>' +
-      '<div class="btn-row" style="margin-top:14px"><button class="btn" id="rep-print">' + icon('check') + 'طباعة أو حفظ PDF</button><button class="btn soft" id="rep-dl">تنزيل الملف</button></div></div></div></header>' +
-      '<main class="wrap"><p class="hint no-print" style="color:var(--muted);font-size:14px;margin-top:16px">إن لم تظهر نافذة الطباعة، نزّلوا الملف وافتحوه في المتصفح، ثم اختاروا طباعة أو مشاركة كـ PDF.</p>' +
+    return BT.ui.head(b, { title: 'تقرير للطبيب', sub: 'ملخص النمو والتطعيمات والعادات لمشاركته مع طبيب الأطفال', back: 'health',
+      extra: '<div class="btn-row"><button class="btn" id="rep-print">طباعة أو حفظ PDF</button><button class="btn soft" id="rep-dl">تنزيل الملف</button></div>' }).replace('class="top"', 'class="top no-print"') +
+      '<main class="wrap"><p class="hint no-print">إن لم تظهر نافذة الطباعة، نزّلوا الملف وافتحوه في المتصفح، ثم اختاروا طباعة أو مشاركة كـ PDF.</p>' +
       '<style>' + REPORT_CSS + '</style><div class="paper">' + reportHtml(b) + '</div></main>';
   }
   function mountReport(b) {
     $('#rep-print').onclick = () => { try { window.print(); } catch (e) { BT.ui.toast('الطباعة غير متاحة هنا. استخدموا تنزيل الملف.'); } };
     $('#rep-dl').onclick = () => {
       const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تقرير ' + esc(b.name) + '</title>' +
-        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><style>body{margin:0;background:#fff}' + REPORT_CSS + '@media print{.rep{padding:0}}</style></head><body>' + reportHtml(b) + '</body></html>';
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&display=swap"><style>body{margin:0;background:#fff}' + REPORT_CSS + '@media print{.rep{padding:0}}</style></head><body>' + reportHtml(b) + '</body></html>';
       // The file is opened outside the app, so apply the numerals setting to it here
       const out = BT.state.settings.digits === 'arab' ? html : html.replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/(\d)٫(?=\d)/g, '$1.');
       saveFile('nama-report-' + b.name.replace(/[^\p{L}\p{N}]+/gu, '-') + '-' + stamp() + '.html', out, 'text/html');
