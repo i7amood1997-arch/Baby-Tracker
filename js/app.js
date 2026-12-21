@@ -48,13 +48,21 @@
   /* ---------- Layer: bottom sheets and dialogs ---------- */
   const layer = () => $('#layer');
   let lastFocus = null, onClose = null;
+  const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Which sheet is showing: re-rendering the same sheet (a form step, a validation
+  // message) swaps its content in place instead of replaying the entrance.
+  const layerKey = (root) => { const s = root.querySelector('.sheet, .dialog'); return s ? (s.getAttribute('aria-labelledby') || s.className) : ''; };
   function openLayer(html, opts = {}) {
-    lastFocus = document.activeElement;
+    const L = layer(), wasOpen = L.classList.contains('open'), oldKey = wasOpen ? layerKey(L) : '';
+    if (!wasOpen) lastFocus = document.activeElement;
     onClose = opts.onClose || null;
-    const L = layer();
     L.innerHTML = '<div class="scrim" data-close></div>' + html;
     L.classList.add('open');
+    L.classList.toggle('swap', wasOpen && oldKey === layerKey(L));
+    L.classList.toggle('stacked', wasOpen && oldKey !== layerKey(L));
     BT.fixDigits(L);
+    syncSegs(L);
+    dragToDismiss(L);
     document.body.style.overflow = 'hidden';
     const box = L.querySelector('.sheet, .dialog');
     if (box) box.setAttribute('tabindex', '-1');
@@ -64,7 +72,21 @@
   function closeLayer() {
     const L = layer();
     if (!L.classList.contains('open')) return;
-    L.classList.remove('open');
+    // A detached copy plays the exit so callers can open the next sheet right away
+    if (!reduced() && L.firstChild) {
+      const ghost = L.cloneNode(true);
+      ghost.id = 'layer-ghost'; ghost.className = ''; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+      ghost.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+      const old = document.getElementById('layer-ghost'); if (old) old.remove();
+      document.body.appendChild(ghost);
+      const sh = ghost.querySelector('.sheet');
+      requestAnimationFrame(() => {
+        ghost.classList.add('go');
+        if (sh && sh.style.transform) { sh.style.transition = 'transform 220ms cubic-bezier(.4, 0, 1, 1)'; sh.style.transform = 'translateY(102%)'; }
+      });
+      setTimeout(() => ghost.remove(), 320);
+    }
+    L.classList.remove('open', 'swap', 'stacked');
     L.innerHTML = '';
     document.body.style.overflow = '';
     const cb = onClose; onClose = null;
@@ -73,8 +95,8 @@
   }
   function sheet({ id, title, body, foot = '', top = '' }) {
     return '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="' + id + '-t">' +
-      '<div class="grab"></div><div class="sheet-h"><h2 id="' + id + '-t">' + title + '</h2>' +
-      '<button class="icon-btn" data-close aria-label="إغلاق">' + icon('close') + '</button></div>' +
+      '<div class="sheet-top"><div class="grab"></div><div class="sheet-h"><h2 id="' + id + '-t">' + title + '</h2>' +
+      '<button class="icon-btn" data-close aria-label="إغلاق">' + icon('close') + '</button></div></div>' +
       top + '<div class="sheet-b">' + body + '</div>' + (foot ? '<div class="sheet-f">' + foot + '</div>' : '') + '</div>';
   }
   // Built-in confirm (the browser's confirm() is blocked when embedded)
@@ -158,7 +180,7 @@
       '</div></header>' + corrected +
       '<main class="wrap">' + BT.extras.homeBanner(b) +
       '<section class="sec" aria-labelledby="q-h"><div class="sec-h"><h2 id="q-h">سجّل بسرعة</h2><small>بلمسة واحدة</small></div>' +
-      '<div class="quick">' + quick.map(([i, t, id]) => '<button class="q' + (id === 'q-sleep' && asleep ? ' live' : '') + '" id="' + id + '">' + icon(i) + t + '</button>').join('') + '</div></section>' +
+      '<div class="quick">' + quick.map(([i, t, id]) => '<button class="q' + (id === 'q-sleep' && asleep ? ' live' : '') + '" id="' + id + '"><span class="qi ' + ({ 'q-feed': 'feed', 'q-sleep': 'sleep', 'q-diaper': 'diaper', 'q-measure': 'other' })[id] + '">' + icon(i) + '</span>' + t + '</button>').join('') + '</div></section>' +
       '<div class="home-grid">' +
       '<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">اليوم</h2><small>' + esc(BT.fmtDate(a.now)) + '</small></div>' +
       BT.log.homeToday(b) + '</section>' +
@@ -495,7 +517,20 @@
     const h = location.hash.slice(1);
     ui.tab = TABS.includes(h) ? h : 'home';
   }
-  window.addEventListener('hashchange', () => { readHash(); render(); window.scrollTo(0, 0); });
+  // Route changes crossfade with a nudge toward the chosen tab (View Transitions where supported)
+  const NAV_ORDER = ['home', 'log', 'growth', 'expect', 'health'];
+  function transition(update) {
+    if (!document.startViewTransition || reduced() || layer().classList.contains('open')) { update(); return; }
+    document.startViewTransition(update);
+  }
+  window.addEventListener('hashchange', () => {
+    const from = NAV_ORDER.indexOf(NAV_OF[ui.tab] || ui.tab);
+    readHash();
+    const to = NAV_ORDER.indexOf(NAV_OF[ui.tab] || ui.tab);
+    // RTL: later tabs sit to the left, so their content arrives from the left
+    document.documentElement.style.setProperty('--vt-dir', to > from ? -1 : to < from ? 1 : 0);
+    transition(() => { render(); window.scrollTo(0, 0); });
+  });
 
   function render(keepLayer) {
     const app = $('#app'), nav = $('#nav');
@@ -533,7 +568,116 @@
     $('#open-settings').onclick = openSettings;
     const ea = $('#edit-active'); if (ea) ea.onclick = () => openBabyForm(b.id);
     BT.fixDigits(app);
+    syncSegs(app);
+    syncNav();
+    flashJust();
+    if (ui.tab === 'home') playHome(b);
     if (!keepLayer && !layer().classList.contains('open')) document.title = 'نَمَا · ' + b.name;
+  }
+
+  /* ---------- Motion helpers ---------- */
+  // Segmented controls: one thumb slides to the chosen option. Positions are remembered
+  // per control so the thumb also slides when the view re-renders around it.
+  const segMem = new Map();
+  function segKey(seg) {
+    const scope = seg.closest('#layer') ? 'L:' + layerKey(layer()) : 'A:' + ui.tab;
+    const list = Array.from((seg.closest('#layer') || $('#app')).querySelectorAll('.seg'));
+    return scope + ':' + (seg.getAttribute('aria-label') || seg.className) + ':' + list.indexOf(seg);
+  }
+  function placeThumb(seg, animate) {
+    const on = seg.querySelector('[aria-pressed="true"], [aria-current="page"]');
+    let th = seg.querySelector(':scope > .seg-thumb');
+    if (!on) { if (th) th.style.opacity = '0'; return; }
+    if (!th) { th = document.createElement('i'); th.className = 'seg-thumb'; th.setAttribute('aria-hidden', 'true'); seg.prepend(th); }
+    seg.classList.add('has-thumb');
+    const sr = seg.getBoundingClientRect(), r = on.getBoundingClientRect();
+    if (!sr.width) return;
+    const pos = { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height };
+    const key = segKey(seg), prev = segMem.get(key);
+    const apply = (p) => { th.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)'; th.style.width = p.w + 'px'; th.style.height = p.h + 'px'; th.style.opacity = '1'; };
+    if (animate !== false && prev && !reduced() && (prev.x !== pos.x || prev.y !== pos.y || prev.w !== pos.w)) {
+      th.classList.remove('moving'); apply(prev);
+      requestAnimationFrame(() => requestAnimationFrame(() => { th.classList.add('moving'); apply(pos); }));
+    } else { th.classList.remove('moving'); apply(pos); }
+    segMem.set(key, pos);
+  }
+  function syncSegs(root) { (root || document).querySelectorAll('.seg').forEach((s) => placeThumb(s)); }
+  // Options that change in place (no re-render) move the thumb too
+  new MutationObserver((list) => {
+    const segs = new Set();
+    list.forEach((m) => { const s = m.target.closest && m.target.closest('.seg'); if (s) segs.add(s); });
+    segs.forEach((s) => placeThumb(s));
+  }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  addEventListener('resize', () => { document.querySelectorAll('.seg').forEach((s) => placeThumb(s, false)); syncNav(false); });
+
+  // Bottom navigation: a single indicator slides to the current tab
+  let navReady = false;
+  function syncNav(animate) {
+    const nav = $('#nav'), ind = $('.nav-ind'), on = $('#nav a[aria-current=page] .pill');
+    if (!nav || !ind || nav.hidden) return;
+    nav.classList.add('has-ind');
+    if (!on) { ind.classList.remove('on'); return; }
+    const box = nav.querySelector('.in').getBoundingClientRect(), r = on.getBoundingClientRect();
+    if (!box.width) return;
+    ind.classList.toggle('moving', navReady && animate !== false && !reduced());
+    ind.style.transform = 'translate(' + (r.left - box.left) + 'px,' + (r.top - box.top) + 'px)';
+    ind.classList.add('on');
+    navReady = true;
+  }
+
+  // Something was just saved: modules call BT.ui.flash(selector) before re-rendering
+  let justSel = null;
+  const flash = (sel) => { justSel = sel; };
+  function flashJust() {
+    if (!justSel) return;
+    const sel = justSel; justSel = null;
+    requestAnimationFrame(() => document.querySelectorAll(sel).forEach((el) => {
+      el.classList.remove('just'); void el.offsetWidth; el.classList.add('just');
+      el.addEventListener('animationend', () => el.classList.remove('just'), { once: true });
+    }));
+  }
+
+  // Home's authored moment: the month ring draws in and the portrait settles.
+  // Plays when home opens or the baby changes, not on every small update.
+  let homeShownFor = null;
+  function playHome(b) {
+    const key = b.id + '|' + ui.tab;
+    if (homeShownFor === key || reduced()) { homeShownFor = key; return; }
+    homeShownFor = key;
+    const fill = $('.ring-fill'), av = $('.ring .av');
+    if (fill && fill.animate) {
+      const c = parseFloat(fill.getAttribute('stroke-dasharray')), end = parseFloat(fill.getAttribute('stroke-dashoffset'));
+      fill.animate([{ strokeDashoffset: c }, { strokeDashoffset: end }], { duration: 1100, delay: 120, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' });
+    }
+    if (av && av.animate) av.animate([{ opacity: 0, transform: 'scale(.88)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' });
+  }
+  // Leaving home lets the moment play again next time
+  addEventListener('hashchange', () => { if (ui.tab !== 'home') homeShownFor = null; });
+
+  // Sheets can be dragged down to dismiss (by the handle or the title row)
+  function dragToDismiss(L) {
+    const sh = L.querySelector('.sheet'), top = sh && sh.querySelector('.sheet-top');
+    if (!top || matchMedia('(min-width: 760px)').matches) return;
+    let y0 = null, dy = 0, t0 = 0, id = null;
+    top.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a, input')) return;
+      y0 = e.clientY; dy = 0; t0 = performance.now(); id = e.pointerId;
+      top.setPointerCapture(id); sh.classList.add('dragging'); sh.classList.remove('settle');
+    });
+    top.addEventListener('pointermove', (e) => {
+      if (y0 === null || e.pointerId !== id) return;
+      dy = Math.max(0, e.clientY - y0);
+      sh.style.transform = 'translateY(' + dy + 'px)';
+    });
+    const end = (e) => {
+      if (y0 === null || e.pointerId !== id) return;
+      const v = dy / Math.max(1, performance.now() - t0);
+      y0 = null; sh.classList.remove('dragging');
+      if (dy > Math.min(140, sh.offsetHeight * 0.3) || (v > 0.6 && dy > 24)) closeLayer();
+      else { sh.classList.add('settle'); sh.style.transform = ''; }
+    };
+    top.addEventListener('pointerup', end);
+    top.addEventListener('pointercancel', end);
   }
 
   /* ---------- Keep an unfinished form across page updates ---------- */
@@ -543,7 +687,7 @@
   }
 
   /* ---------- Helpers shared with feature modules (growth.js, later stages) ---------- */
-  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active, shrinkPhoto, reload: () => load().then(() => { readHash(); render(); }) };
+  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active, shrinkPhoto, flash, reload: () => load().then(() => { readHash(); render(); }) };
 
   // Read every collection into memory (at start-up and after restoring a backup)
   async function load() {

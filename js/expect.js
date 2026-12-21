@@ -185,6 +185,7 @@ window.BT = window.BT || {};
       try { await BT.store.put('milestones', r); } catch (e) { btn.disabled = false; return; }
       if (rec) Object.assign(rec, r); else st().milestones.push(r);
       fui.draft = null; BT.ui.closeLayer();
+      BT.ui.flash('[data-ms="' + mid + '"]');
       BT.ui.toast(rec ? 'حُفظ التعديل.' : 'رائع! سُجّلت المهارة.');
       BT.ui.render();
     };

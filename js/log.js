@@ -154,7 +154,7 @@ window.BT = window.BT || {};
   function timerCards(b) {
     return st().timers.filter((t) => t.babyId === b.id).map((t) => {
       const T = TYPES[t.type];
-      const head = '<div class="tc-h">' + icon(T.icon) + '<span class="grow"><b>' + T.label + '</b><small>بدأ ' + clock(t.start) + '</small></span>' +
+      const head = '<div class="tc-h">' + icon(T.icon) + '<span class="grow"><b>' + T.label + '</b><small>' + (t.paused ? '' : '<i class="live-dot" aria-hidden="true"></i>') + 'بدأ ' + clock(t.start) + '</small></span>' +
         '<button class="icon-btn" data-tdiscard="' + esc(t.id) + '" aria-label="إلغاء المؤقت">' + icon('trash') + '</button></div>';
       if (t.type === 'breast') {
         const side = (s) => '<button class="side' + (t.side === s && !t.paused ? ' on' : '') + '" data-tside="' + s + '" data-tid="' + esc(t.id) + '" aria-pressed="' + (t.side === s && !t.paused) + '">' +
@@ -450,6 +450,7 @@ window.BT = window.BT || {};
     else if (T === 'tummy') { const m = need('mins', 1, 120, 'أدخلوا المدة بالدقائق.'); if (m === null) return; ev.end = t + Math.round(m) * MIN; }
     const btn = $('#e-save'); btn.disabled = true;
     try { await putEvent(b, ev); } catch (e) { btn.disabled = false; return; }
+    BT.ui.flash('[data-ev="' + ev.id + '"]');
     const care = careNote(b, ev);
     fui.draft = null;
     BT.ui.closeLayer();

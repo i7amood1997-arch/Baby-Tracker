@@ -274,12 +274,28 @@ window.BT = window.BT || {};
     const inRange = pts.filter((p) => p.r.day <= D);
     if (ui.sel && !inRange.some((p) => p.id === ui.sel)) ui.sel = null;
 
-    function draw() {
+    let lastW = 0;
+    function draw(animate) {
       if (!el.isConnected) { if (chartObs) chartObs.disconnect(); return; }
-      const W = Math.max(200, el.clientWidth), H = Math.round(Math.min(360, Math.max(260, W * 0.62)));
+      const W = Math.max(200, el.clientWidth); lastW = el.clientWidth;
+      const H = Math.round(Math.min(360, Math.max(260, W * 0.62)));
       const { s, X, inRange: _r } = chartSvg(b, key, R, W, H, ui.sel);
       el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>';
       const svg = el.firstChild;
+      // The baby's line draws along the curves when the chart first appears
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (animate === true && !reduced) {
+        const kid = svg.querySelector('.kid');
+        if (kid && kid.getTotalLength) {
+          const len = kid.getTotalLength();
+          kid.style.strokeDasharray = len; kid.style.strokeDashoffset = len;
+          kid.getBoundingClientRect();
+          kid.classList.add('draw'); kid.style.strokeDashoffset = 0;
+          kid.addEventListener('transitionend', () => { kid.style.strokeDasharray = ''; kid.style.strokeDashoffset = ''; kid.classList.remove('draw'); }, { once: true });
+        }
+        const dots = svg.querySelectorAll('.dot');
+        dots.forEach((d, i) => { d.classList.add('reveal'); d.style.animationDelay = Math.round(120 + (i / Math.max(1, dots.length - 1)) * 700) + 'ms'; });
+      }
       svg.onclick = (e) => {
         if (!inRange.length) return;
         const box = svg.getBoundingClientRect(), x = e.clientX - box.left;
@@ -291,9 +307,9 @@ window.BT = window.BT || {};
         ? BT.fmtDate(BT.parseYmd(sel.date)) + ' · ' + fmtVal(key, sel.value) + ' ' + m.unit + ' · ' + pctLabel(sel.r.pc)
         : '';
     }
-    chartObs = new ResizeObserver(draw);
+    chartObs = new ResizeObserver(() => { if (el.clientWidth !== lastW) draw(); });
     chartObs.observe(el);
-    draw();
+    draw(true);
   }
 
   /* ---------- Add / edit a measurement ---------- */
@@ -389,6 +405,7 @@ window.BT = window.BT || {};
     try { await BT.store.put('growth', rec); } catch (err) { btn.disabled = false; return; }
     if (old) Object.assign(old, rec); else st().growth.push(rec);
     ui.draft = null; ui.sel = rec.id;
+    BT.ui.flash('[data-grec="' + rec.id + '"]');
     if (!old) { const first = KEYS.find((k) => rec[k] !== null); if (first && rec[ui.metric] === null) ui.metric = first; }
     BT.ui.closeLayer();
     BT.ui.toast(old ? 'حُفظ التعديل.' : 'أُضيف القياس.');

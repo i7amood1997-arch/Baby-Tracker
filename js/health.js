@@ -212,6 +212,7 @@ window.BT = window.BT || {};
     BT.ui.openLayer(BT.ui.sheet({ id: 'vx', title: cur ? 'تعديل التطعيم' : 'تسجيل تطعيم', body, foot: '<button class="btn block" id="vx-save">' + icon('check') + (cur ? 'حفظ' : 'تم التطعيم') + '</button>' }));
     const commit = async (fn, msg) => { try { await save(b, fn); } catch (e) { return; } BT.ui.closeLayer(); BT.ui.toast(msg); BT.ui.render(); };
     $('#vx-save').onclick = () => {
+      BT.ui.flash(doses.map((d) => '[data-dose="' + d.id + '"]').join(','));
       const d = $('#vx-date').value, dt = BT.parseYmd(d), err = $('#vx-date-err');
       const bad = !dt ? 'اختاروا التاريخ.' : dt > BT.today() ? 'لا يمكن أن يكون التاريخ في المستقبل.' : d < b.birthDate ? 'التاريخ قبل تاريخ الولادة.' : '';
       if (bad) { err.textContent = bad; err.hidden = false; return; }

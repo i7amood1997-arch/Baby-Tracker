@@ -72,6 +72,7 @@ window.BT = window.BT || {};
       const btn = $('#j-save'); btn.disabled = true;
       try { await BT.store.put('journal', r); } catch (e) { btn.disabled = false; return; }
       st().journal = st().journal.filter((x) => x.id !== r.id).concat(r);
+      BT.ui.flash('[data-jedit="' + r.id + '"]');
       fui.draft = null; BT.ui.closeLayer(); BT.ui.toast(j ? 'حُفظت الذكرى.' : 'أُضيفت الذكرى.'); BT.ui.render();
     };
     const del = $('#j-del'); if (del) del.onclick = async () => {
