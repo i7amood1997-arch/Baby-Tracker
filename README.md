@@ -36,6 +36,10 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
   installable PWA with offline support, and a full review across screens, sizes, themes and
   numeral styles.
 
+## Live app
+https://i7amood1997-arch.github.io/Baby-Tracker/ (GitHub Pages, served from the
+`claude/lucid-darwin-86ockj` branch, root folder).
+
 ## Install on a phone
 Serve the folder over HTTPS (for example GitHub Pages), open it in Safari or Chrome, and
 choose "Add to Home Screen". The service worker (`sw.js`) caches the app for offline use;
