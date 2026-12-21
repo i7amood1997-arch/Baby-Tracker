@@ -30,10 +30,11 @@ window.BT = window.BT || {};
     year: ['سنة', 'سنتان', 'سنوات', 'سنة'],
     measure: ['قياس', 'قياسان', 'قياسات', 'قياسًا'],
     nap: ['قيلولة', 'قيلولتان', 'قيلولات', 'قيلولة'],
+    skill: ['مهارة', 'مهارتان', 'مهارات', 'مهارة'],
   };
   function plural(n, unit, solo) {
     const f = U[unit];
-    if (n === 1) return solo ? f[0] + (unit === 'year' || unit === 'nap' ? ' واحدة' : ' واحد') : f[0];
+    if (n === 1) return solo ? f[0] + (['year', 'nap', 'skill'].includes(unit) ? ' واحدة' : ' واحد') : f[0];
     if (n === 2) return f[1];
     const r = n % 100;
     if (r >= 3 && r <= 10) return num(n) + ' ' + f[2];

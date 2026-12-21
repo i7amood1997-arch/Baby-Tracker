@@ -7,7 +7,7 @@
 
   /* ---------- State ---------- */
   const DEFAULTS = { id: 'settings', digits: 'latn', hijri: true, theme: 'auto', activeBabyId: null };
-  const state = BT.state = { babies: [], growth: [], days: [], timers: [], settings: { ...DEFAULTS } };
+  const state = BT.state = { babies: [], growth: [], days: [], timers: [], milestones: [], settings: { ...DEFAULTS } };
   const ui = { tab: 'home', draft: null, step: 0, editingId: null, welcome: false };
   const TABS = ['home', 'log', 'patterns', 'growth', 'expect', 'health'];
 
@@ -160,9 +160,7 @@
       '<div class="home-grid">' +
       '<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">اليوم</h2><small>' + esc(BT.fmtDate(a.now)) + '</small></div>' +
       BT.log.homeToday(b) + '</section>' +
-      '<section class="sec" aria-labelledby="x-h"><a class="teaser" href="#expect" style="text-decoration:none;color:inherit">' +
-      '<div><h2 id="x-h">ماذا تتوقعون هذا الشهر؟</h2><p>مهارات ' + esc(b.name) + ' المتوقعة، واحتياجات النوم والرضاعة، ومتى تستشيرون الطبيب.</p></div>' +
-      leafArt() + '</a></section>' +
+      BT.expect.homeCard(b) +
       '</div>' +
       BT.growth.homeCard(b) +
       '<section class="sec" aria-labelledby="b-h"><div class="sec-h"><h2 id="b-h">عند الولادة</h2>' +
@@ -183,8 +181,6 @@
 
   /* ---------- Placeholder tabs ---------- */
   const COMING = {
-    expect: { title: 'ماذا أتوقع', sub: 'دليل لكل أسبوع ثم لكل شهر', icon: 'expect',
-      items: ['المهارات الحركية واللغوية والاجتماعية المتوقعة لكل عمر', 'ما القادم: التسنين، بدء الطعام، طفرات النمو', 'قائمة إنجازات تسجّلون فيها التاريخ والصورة'] },
     health: { title: 'الصحة', sub: 'التطعيمات والزيارات والأسنان', icon: 'health',
       items: ['جدول التطعيمات الوطني في مملكة البحرين مع المواعيد المستحقة', 'زيارات الطبيب والأسئلة التي تريدون طرحها', 'بطاقة الحالات الطارئة والاتصال بالرقم 999'] },
   };
@@ -338,7 +334,7 @@
       const f = ph.files && ph.files[0];
       if (!f) return;
       readForm();
-      try { ui.draft.photo = await shrinkPhoto(f); renderForm(); }
+      try { ui.draft.photo = await shrinkPhoto(f, 320); renderForm(); }
       catch (e) { toast('تعذّر فتح الصورة. جرّبوا صورة أخرى.'); }
     };
     const rm = $('#f-photo-rm'); if (rm) rm.onclick = () => { readForm(); ui.draft.photo = ''; renderForm(); };
@@ -355,11 +351,11 @@
   }
 
   // Crop to a centred square and shrink to 320px JPEG (~20–40 KB) so profiles stay light.
-  function shrinkPhoto(file) {
+  function shrinkPhoto(file, out = 320) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => {
-        const s = Math.min(img.naturalWidth, img.naturalHeight), out = 320;
+        const s = Math.min(img.naturalWidth, img.naturalHeight);
         const c = document.createElement('canvas'); c.width = c.height = out;
         c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, out, out);
         URL.revokeObjectURL(url);
@@ -401,6 +397,7 @@
     for (const r of state.growth.filter((g) => g.babyId === id)) { try { await BT.store.remove('growth', r.id); } catch (e) { /* keep going */ } }
     state.growth = state.growth.filter((g) => g.babyId !== id);
     await BT.log.removeBaby(id);
+    await BT.expect.removeBaby(id);
     if (state.settings.activeBabyId === id) await saveSettings({ activeBabyId: state.babies[0] ? state.babies[0].id : null });
     toast('حُذف ملف ' + b.name + '.');
     render();
@@ -464,20 +461,21 @@
       const ok = await confirmDlg({ title: 'مسح كل البيانات؟', text: 'ستُحذف ملفات كل الأطفال وكل ما سُجّل لهم وإعداداتكم نهائيًا، ولا يمكن التراجع.', ok: 'مسح كل شيء', danger: true });
       if (!ok) return;
       try { await BT.store.clear(); } catch (e) { toast('تعذّر المسح. حاولوا مرة أخرى.'); return; }
-      state.babies = []; state.growth = []; state.days = []; state.timers = []; state.settings = { ...DEFAULTS }; applyTheme();
+      state.babies = []; state.growth = []; state.days = []; state.timers = []; state.milestones = []; state.settings = { ...DEFAULTS }; applyTheme();
       ui.welcome = true; toast('مُسحت كل البيانات.'); render();
     };
   }
 
   async function loadDemo() {
     const add = BT.demo.make().filter((d) => !state.babies.some((b) => b.id === d.id));
-    const recs = BT.demo.growth(add), days = BT.demo.days(add);
+    const recs = BT.demo.growth(add), days = BT.demo.days(add), ms = BT.demo.milestones(add);
     try {
       for (const b of add) await BT.store.put('babies', b);
       for (const r of recs) await BT.store.put('growth', r);
       for (const d of days) await BT.store.put('days', d);
+      for (const m of ms) await BT.store.put('milestones', m);
     } catch (e) { return; }
-    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); sortBabies();
+    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.milestones.push(...ms); sortBabies();
     await saveSettings({ activeBabyId: add[0] ? add[0].id : state.settings.activeBabyId });
     ui.welcome = false;
     toast('أُضيفت بيانات تجريبية.');
@@ -488,7 +486,7 @@
     const demoG = state.growth.filter((r) => r.demo);
     try {
       for (const r of demoG) await BT.store.remove('growth', r.id);
-      for (const b of demo) { await BT.log.removeBaby(b.id); await BT.store.remove('babies', b.id); }
+      for (const b of demo) { await BT.log.removeBaby(b.id); await BT.expect.removeBaby(b.id); await BT.store.remove('babies', b.id); }
     } catch (e) { return; }
     state.growth = state.growth.filter((r) => !r.demo);
     state.babies = state.babies.filter((b) => !b.demo);
@@ -522,7 +520,8 @@
     }
     nav.hidden = false;
     app.classList.remove('bare');
-    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : comingView(ui.tab, b);
+    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : comingView(ui.tab, b);
+    if (ui.tab === 'expect') BT.expect.mount(b);
     if (ui.tab === 'patterns') BT.insights.mount(b);
     if (ui.tab === 'growth') BT.growth.mount(b);
     if (ui.tab === 'log') BT.log.mount(b);
@@ -545,17 +544,18 @@
   /* ---------- Keep an unfinished form across page updates ---------- */
   function snapshot() {
     const hot = window.claude && window.claude.hot;
-    if (hot && hot.snapshot) hot.snapshot(() => (ui.draft ? { draft: ui.draft, step: ui.step, editingId: ui.editingId } : BT.growth.snap() ? { growth: BT.growth.snap() } : BT.log.snap() ? { log: BT.log.snap() } : {}));
+    if (hot && hot.snapshot) hot.snapshot(() => (ui.draft ? { draft: ui.draft, step: ui.step, editingId: ui.editingId } : BT.growth.snap() ? { growth: BT.growth.snap() } : BT.log.snap() ? { log: BT.log.snap() } : BT.expect.snap() ? { ms: BT.expect.snap() } : {}));
   }
 
   /* ---------- Helpers shared with feature modules (growth.js, later stages) ---------- */
-  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active };
+  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active, shrinkPhoto };
 
   /* ---------- Boot ---------- */
   async function boot(saved) {
     await BT.store.init();
     try {
-      const [babies, meta, growth, days, timers] = await Promise.all(['babies', 'meta', 'growth', 'days', 'timers'].map((c) => BT.store.list(c)));
+      const [babies, meta, growth, days, timers, ms] = await Promise.all(['babies', 'meta', 'growth', 'days', 'timers', 'milestones'].map((c) => BT.store.list(c)));
+      state.milestones = ms.filter((m) => m && m.id && m.babyId && m.mid && BT.parseYmd(m.date));
       state.days = days.filter((d) => d && d.id && d.babyId && Array.isArray(d.events));
       state.timers = timers.filter((t) => t && t.id && t.babyId && t.start);
       state.babies = babies.filter((b) => b && b.id && BT.parseYmd(b.birthDate));
@@ -572,6 +572,7 @@
     if (saved && saved.draft) openBabyForm(saved.editingId, saved);
     else if (saved && saved.growth && active()) BT.growth.openForm(active(), saved.growth.editId, saved.growth.draft);
     else if (saved && saved.log && active()) BT.log.openForm(active(), saved.log.type, saved.log.editId, saved.log.draft);
+    else if (saved && saved.ms && active()) BT.expect.openForm(active(), saved.ms.mid, saved.ms.draft);
   }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready((d) => boot(d || {}));

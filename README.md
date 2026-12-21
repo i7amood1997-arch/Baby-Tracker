@@ -21,7 +21,11 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
   (longest sleep stretch, bedtime, nap trend, total sleep / feeds / wet diapers against
   typical ranges for the age, crying pattern, new foods), a sleep timeline, daily trend
   bars for 7/14/30 days, and Sunday–Saturday weekly summaries.
-- [ ] Stage 5 – What to expect and milestones
+- [x] **Stage 5 – What to expect and milestones:** week-by-week guide for the first 12
+  weeks, then month by month to 36 months (corrected age for preterm babies), CDC/AAP 2022
+  milestone checklists with date, note and photo, sleep and feeding by age, what's next,
+  play ideas, when to call the doctor, an achievements timeline and a home card. All
+  wording follows the baby's sex.
 - [ ] Stage 6 – Health (Bahrain MOH vaccination schedule)
 - [ ] Stage 7 – Reminders, journal, backup, PWA, final polish
 
@@ -37,6 +41,8 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
 - `js/log.js` – daily log: timers, entry forms, timeline (السجل), today tiles, quick actions
 - `js/data/norms.js` – typical ranges for sleep, feeds and wet diapers (with sources)
 - `js/insights.js` – patterns view: statistics, observations, sleep timeline, trend bars
+- `js/data/expect.js` – age guide content and milestone lists (with sources)
+- `js/expect.js` – ماذا أتوقع tab, milestone checklist and achievements
 - `js/demo.js` – sample babies and measurements (flagged `demo: true`)
 - `js/app.js` – screens, forms, settings, router
 

@@ -99,5 +99,24 @@ window.BT = window.BT || {};
     });
     return out;
   }
-  BT.demo = { make, growth, days };
+  /* Milestones already reached: every checkpoint before the current one, plus some of
+     the one being worked toward, dated a little before each checkpoint age. */
+  function milestones(babies) {
+    const out = [];
+    babies.forEach((b) => {
+      const birth = BT.parseYmd(b.birthDate), corr = BT.growth.ageDays(b, BT.ymd(BT.today())).day / 30.4375;
+      const early = BT.isPreterm(b) ? (40 - b.gaWeeks) * 7 : 0;
+      BT.expect.CHECKS.forEach((c) => {
+        const items = BT.expect.allItems(c);
+        const take = c <= corr ? items : c - corr < 2.5 ? items.filter((_, i) => i % 3 === 0) : [];
+        take.forEach((it, i) => {
+          const ageDays = Math.min(Math.round((c - 0.6 + (i % 4) * 0.15) * 30.4375 + early), BT.dayDiff(birth, BT.today()) - 2 - (i % 6) * 3);
+          const d = new Date(birth.getFullYear(), birth.getMonth(), birth.getDate() + ageDays);
+          out.push({ id: b.id + '_' + it.id, babyId: b.id, mid: it.id, date: BT.ymd(d), note: '', photo: '', demo: true });
+        });
+      });
+    });
+    return out;
+  }
+  BT.demo = { make, growth, days, milestones };
 })(window.BT);
