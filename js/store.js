@@ -86,7 +86,7 @@ window.BT = window.BT || {};
     const retry = async (fn) => { try { return await fn(); } catch (e) {
       if (e && e.code === 'unavailable') { await new Promise((r) => setTimeout(r, 400 + Math.random() * 800)); return fn(); }
       throw e; } };
-    const known = new Set(['babies', 'meta', 'growth', 'days', 'timers', 'milestones', 'health']);
+    const known = new Set(['babies', 'meta', 'growth', 'days', 'timers', 'milestones', 'health', 'journal', 'reminders']);
     const backend = {
       kind: 'cloud',
       list: async (c) => { known.add(c); const s = await retry(() => col(c).get()); return s.docs.map((d) => ({ ...d.data() })); },

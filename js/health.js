@@ -324,6 +324,7 @@ window.BT = window.BT || {};
   function homeCard(b) {
     const nd = nextDue(b);
     if (!nd) return '';
+    if (BT.extras && BT.extras.dueNow(b).some((r) => r.kind === 'vax')) return ''; // already shown as a reminder
     const [lbl, cls] = STATUS[nd.s];
     return '<section class="sec"><a class="vax-home ' + cls + '" href="#health"><span class="ev-ic other">' + icon('health') + '</span><span class="grow"><small>التطعيم القادم · ' + lbl + '</small>' +
       '<b>' + ageLabel(nd.v.months) + ': ' + esc(BT.fmtDate(nd.date)) + '</b><small>' + whenText(nd.date) + ' · ' + nd.v.doses.filter((d) => !rec(b).vax[d.id] && !d.optional).map((d) => esc(d.abbr)).join(' · ') + '</small></span>' + icon('chevron') + '</a></section>';

@@ -7,9 +7,10 @@
 
   /* ---------- State ---------- */
   const DEFAULTS = { id: 'settings', digits: 'latn', hijri: true, theme: 'auto', activeBabyId: null };
-  const state = BT.state = { babies: [], growth: [], days: [], timers: [], milestones: [], health: [], settings: { ...DEFAULTS } };
+  const state = BT.state = { babies: [], growth: [], days: [], timers: [], milestones: [], health: [], journal: [], reminders: [], settings: { ...DEFAULTS } };
   const ui = { tab: 'home', draft: null, step: 0, editingId: null, welcome: false };
-  const TABS = ['home', 'log', 'patterns', 'growth', 'expect', 'health'];
+  const TABS = ['home', 'log', 'patterns', 'growth', 'expect', 'health', 'journal', 'reminders', 'report'];
+  const NAV_OF = { patterns: 'log', journal: 'home', reminders: 'home', report: 'health' };
 
   const active = () => state.babies.find((b) => b.id === state.settings.activeBabyId) || state.babies[0] || null;
   const sortBabies = () => state.babies.sort((a, b) => (a.birthDate < b.birthDate ? 1 : -1)); // youngest first
@@ -154,13 +155,14 @@
       '<p class="next">' + icon('sparkle') + esc(nextLine(b, a)) + '</p>' +
       (b.demo ? '<br><span class="demo-tag">بيانات تجريبية</span>' : '') + '</div></div>' +
       '</div></header>' + corrected +
-      '<main class="wrap">' +
+      '<main class="wrap">' + BT.extras.homeBanner(b) +
       '<section class="sec" aria-labelledby="q-h"><div class="sec-h"><h2 id="q-h">سجّل بسرعة</h2><small>بلمسة واحدة</small></div>' +
       '<div class="quick">' + quick.map(([i, t, id]) => '<button class="q' + (id === 'q-sleep' && asleep ? ' live' : '') + '" id="' + id + '">' + icon(i) + t + '</button>').join('') + '</div></section>' +
       '<div class="home-grid">' +
       '<section class="sec" aria-labelledby="t-h"><div class="sec-h"><h2 id="t-h">اليوم</h2><small>' + esc(BT.fmtDate(a.now)) + '</small></div>' +
       BT.log.homeToday(b) + '</section>' +
       BT.expect.homeCard(b) +
+      BT.journal.homeCard(b) +
       '</div>' +
       BT.health.homeCard(b) +
       BT.growth.homeCard(b) +
@@ -325,13 +327,21 @@
   }
 
   // Crop to a centred square and shrink to 320px JPEG (~20–40 KB) so profiles stay light.
-  function shrinkPhoto(file, out = 320) {
+  // Shrink a photo to a JPEG data URL: a centred square of `out` px, or (keep=true) the whole
+  // picture with its longer side at most `out` px.
+  function shrinkPhoto(file, out = 320, keep = false) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => {
-        const s = Math.min(img.naturalWidth, img.naturalHeight);
-        const c = document.createElement('canvas'); c.width = c.height = out;
-        c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, out, out);
+        const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement('canvas');
+        if (keep) {
+          const k = Math.min(1, out / Math.max(w, h));
+          c.width = Math.round(w * k); c.height = Math.round(h * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        } else {
+          const s = Math.min(w, h); c.width = c.height = out;
+          c.getContext('2d').drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, out, out);
+        }
         URL.revokeObjectURL(url);
         resolve(c.toDataURL('image/jpeg', 0.82));
       };
@@ -373,6 +383,8 @@
     await BT.log.removeBaby(id);
     await BT.expect.removeBaby(id);
     await BT.health.removeBaby(id);
+    await BT.journal.removeBaby(id);
+    await BT.extras.removeBaby(id);
     if (state.settings.activeBabyId === id) await saveSettings({ activeBabyId: state.babies[0] ? state.babies[0].id : null });
     toast('حُذف ملف ' + b.name + '.');
     render();
@@ -411,8 +423,16 @@
       '<label class="row" for="st-hijri"><span class="grow"><b>التاريخ الهجري</b><small>يظهر بجانب التاريخ الميلادي</small></span><input type="checkbox" class="switch" id="st-hijri"' + (s.hijri ? ' checked' : '') + '></label>' +
       '<div class="row static" style="flex-wrap:wrap"><span class="grow"><b>المظهر</b></span><div class="seg" style="flex:1 1 220px">' + segBtn('theme', 'auto', 'تلقائي') + segBtn('theme', 'light', 'فاتح') + segBtn('theme', 'dark', 'داكن') + '</div></div></div>' +
 
+      '<p class="group-h">المزيد</p><div class="rows">' +
+      '<a class="row" href="#reminders" data-close>' + icon('clock') + '<span class="grow"><b>التذكيرات</b><small>الرضعة القادمة، التطعيمات، والمواعيد</small></span>' + icon('chevron') + '</a>' +
+      '<a class="row" href="#journal" data-close>' + icon('sparkle') + '<span class="grow"><b>الذكريات</b><small>اللحظات الأولى بالصور</small></span>' + icon('chevron') + '</a>' +
+      '<a class="row" href="#report" data-close>' + icon('log') + '<span class="grow"><b>تقرير للطبيب</b><small>ملخص قابل للطباعة والمشاركة</small></span>' + icon('chevron') + '</a>' +
+      '<button class="row" id="st-install">' + icon('plus') + '<span class="grow"><b>إضافة إلى الشاشة الرئيسية</b><small>استخدموا نَمَا كتطبيق على الهاتف</small></span>' + icon('chevron') + '</button></div>' +
+
       '<p class="group-h">البيانات</p><div class="rows">' +
       '<div class="row static"><span class="grow"><small style="font-size:15px;color:var(--ink)">' + WHERE[BT.store.kind] + '</small></span></div>' +
+      '<button class="row" id="st-export">' + icon('check') + '<span class="grow"><b>حفظ نسخة احتياطية</b><small>ملف يحتوي على كل بياناتكم</small></span></button>' +
+      '<label class="row" for="st-import" tabindex="0">' + icon('swap') + '<span class="grow"><b>استعادة من نسخة احتياطية</b><small>تستبدل كل البيانات الحالية</small></span></label><input type="file" id="st-import" accept=".json,application/json" class="sr">' +
       (hasDemo
         ? '<button class="row" id="st-demo-clear">' + icon('trash') + '<span class="grow"><b>حذف البيانات التجريبية</b><small>تبقى ملفاتكم الحقيقية كما هي</small></span></button>'
         : '<button class="row" id="st-demo">' + icon('sparkle') + '<span class="grow"><b>إضافة بيانات تجريبية</b><small>طفلان بأعمار مختلفة لتجربة التطبيق</small></span></button>') +
@@ -432,26 +452,33 @@
     $('#st-add').onclick = () => { closeLayer(); openBabyForm(); };
     const dm = $('#st-demo'); if (dm) dm.onclick = async () => { closeLayer(); await loadDemo(); };
     const dc = $('#st-demo-clear'); if (dc) dc.onclick = async () => { closeLayer(); await clearDemo(); };
+    $('#st-export').onclick = () => BT.extras.exportAll();
+    $('#st-install').onclick = () => { closeLayer(); BT.extras.install(); };
+    const imp = $('#st-import');
+    imp.onchange = () => { const f = imp.files && imp.files[0]; if (f) { closeLayer(); BT.extras.importFile(f); } };
+    $('label[for=st-import]').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); imp.click(); } };
     $('#st-reset').onclick = async () => {
       const ok = await confirmDlg({ title: 'مسح كل البيانات؟', text: 'ستُحذف ملفات كل الأطفال وكل ما سُجّل لهم وإعداداتكم نهائيًا، ولا يمكن التراجع.', ok: 'مسح كل شيء', danger: true });
       if (!ok) return;
       try { await BT.store.clear(); } catch (e) { toast('تعذّر المسح. حاولوا مرة أخرى.'); return; }
-      state.babies = []; state.growth = []; state.days = []; state.timers = []; state.milestones = []; state.health = []; state.settings = { ...DEFAULTS }; applyTheme();
+      state.babies = []; state.growth = []; state.days = []; state.timers = []; state.milestones = []; state.health = []; state.journal = []; state.reminders = []; state.settings = { ...DEFAULTS }; applyTheme();
       ui.welcome = true; toast('مُسحت كل البيانات.'); render();
     };
   }
 
   async function loadDemo() {
     const add = BT.demo.make().filter((d) => !state.babies.some((b) => b.id === d.id));
-    const recs = BT.demo.growth(add), days = BT.demo.days(add), ms = BT.demo.milestones(add), hs = BT.demo.health(add);
+    const recs = BT.demo.growth(add), days = BT.demo.days(add), ms = BT.demo.milestones(add), hs = BT.demo.health(add), js = BT.demo.journal(add), rs = BT.demo.reminders(add);
     try {
       for (const b of add) await BT.store.put('babies', b);
       for (const r of recs) await BT.store.put('growth', r);
       for (const d of days) await BT.store.put('days', d);
       for (const m of ms) await BT.store.put('milestones', m);
       for (const x of hs) await BT.store.put('health', x);
+      for (const x of js) await BT.store.put('journal', x);
+      for (const x of rs) await BT.store.put('reminders', x);
     } catch (e) { return; }
-    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.milestones.push(...ms); state.health.push(...hs); sortBabies();
+    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.milestones.push(...ms); state.health.push(...hs); state.journal.push(...js); state.reminders.push(...rs); sortBabies();
     await saveSettings({ activeBabyId: add[0] ? add[0].id : state.settings.activeBabyId });
     ui.welcome = false;
     toast('أُضيفت بيانات تجريبية.');
@@ -462,7 +489,7 @@
     const demoG = state.growth.filter((r) => r.demo);
     try {
       for (const r of demoG) await BT.store.remove('growth', r.id);
-      for (const b of demo) { await BT.log.removeBaby(b.id); await BT.expect.removeBaby(b.id); await BT.health.removeBaby(b.id); await BT.store.remove('babies', b.id); }
+      for (const b of demo) { await BT.log.removeBaby(b.id); await BT.expect.removeBaby(b.id); await BT.health.removeBaby(b.id); await BT.journal.removeBaby(b.id); await BT.extras.removeBaby(b.id); await BT.store.remove('babies', b.id); }
     } catch (e) { return; }
     state.growth = state.growth.filter((r) => !r.demo);
     state.babies = state.babies.filter((b) => !b.demo);
@@ -496,20 +523,24 @@
     }
     nav.hidden = false;
     app.classList.remove('bare');
-    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : BT.health.view(b);
+    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : ui.tab === 'journal' ? BT.journal.view(b) : ui.tab === 'reminders' ? BT.extras.remindersView(b) : ui.tab === 'report' ? BT.extras.reportView(b) : BT.health.view(b);
+    if (ui.tab === 'journal') BT.journal.mount(b);
+    if (ui.tab === 'reminders') BT.extras.mountReminders(b);
+    if (ui.tab === 'report') BT.extras.mountReport(b);
     if (ui.tab === 'health') BT.health.mount(b);
     if (ui.tab === 'expect') BT.expect.mount(b);
     if (ui.tab === 'patterns') BT.insights.mount(b);
     if (ui.tab === 'growth') BT.growth.mount(b);
     if (ui.tab === 'log') BT.log.mount(b);
     if (ui.tab === 'home') {
+      BT.extras.bindHome(b);
       BT.log.bindTimers(b);
       $('#q-feed').onclick = () => BT.log.quickFeed(b);
       $('#q-sleep').onclick = () => BT.log.quickSleep(b);
       $('#q-diaper').onclick = () => BT.log.quickDiaper(b);
     }
     const qm = $('#q-measure'); if (qm) qm.onclick = () => BT.growth.openForm(b);
-    $$('#nav a').forEach((a) => (a.getAttribute('href') === '#' + (ui.tab === 'patterns' ? 'log' : ui.tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    $$('#nav a').forEach((a) => (a.getAttribute('href') === '#' + (NAV_OF[ui.tab] || ui.tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     const sw = $('#switch'); if (sw) sw.onclick = openSwitcher;
     $('#open-settings').onclick = openSettings;
     const ea = $('#edit-active'); if (ea) ea.onclick = () => openBabyForm(b.id);
@@ -520,17 +551,18 @@
   /* ---------- Keep an unfinished form across page updates ---------- */
   function snapshot() {
     const hot = window.claude && window.claude.hot;
-    if (hot && hot.snapshot) hot.snapshot(() => (ui.draft ? { draft: ui.draft, step: ui.step, editingId: ui.editingId } : BT.growth.snap() ? { growth: BT.growth.snap() } : BT.log.snap() ? { log: BT.log.snap() } : BT.expect.snap() ? { ms: BT.expect.snap() } : {}));
+    if (hot && hot.snapshot) hot.snapshot(() => (ui.draft ? { draft: ui.draft, step: ui.step, editingId: ui.editingId } : BT.growth.snap() ? { growth: BT.growth.snap() } : BT.log.snap() ? { log: BT.log.snap() } : BT.expect.snap() ? { ms: BT.expect.snap() } : BT.journal.snap() ? { jr: BT.journal.snap() } : {}));
   }
 
   /* ---------- Helpers shared with feature modules (growth.js, later stages) ---------- */
-  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active, shrinkPhoto };
+  BT.ui = { openLayer, closeLayer, sheet, toast, confirmDlg, render: () => render(), go, layer, topBar, disclaimer, openBabyForm, snapshot, active, shrinkPhoto, reload: () => load().then(() => { readHash(); render(); }) };
 
-  /* ---------- Boot ---------- */
-  async function boot(saved) {
-    await BT.store.init();
+  // Read every collection into memory (at start-up and after restoring a backup)
+  async function load() {
     try {
-      const [babies, meta, growth, days, timers, ms, hs] = await Promise.all(['babies', 'meta', 'growth', 'days', 'timers', 'milestones', 'health'].map((c) => BT.store.list(c)));
+      const [babies, meta, growth, days, timers, ms, hs, js, rs] = await Promise.all(['babies', 'meta', 'growth', 'days', 'timers', 'milestones', 'health', 'journal', 'reminders'].map((c) => BT.store.list(c)));
+      state.journal = js.filter((j) => j && j.id && j.babyId && BT.parseYmd(j.date));
+      state.reminders = rs.filter((r) => r && r.id && r.babyId && r.kind);
       state.health = hs.filter((h) => h && h.id && h.babyId && h.vax);
       state.milestones = ms.filter((m) => m && m.id && m.babyId && m.mid && BT.parseYmd(m.date));
       state.days = days.filter((d) => d && d.id && d.babyId && Array.isArray(d.events));
@@ -538,18 +570,25 @@
       state.babies = babies.filter((b) => b && b.id && BT.parseYmd(b.birthDate));
       state.growth = growth.filter((r) => r && r.id && r.babyId && BT.parseYmd(r.date));
       const s = meta.find((m) => m.id === 'settings');
-      if (s) state.settings = { ...DEFAULTS, ...s };
+      state.settings = s ? { ...DEFAULTS, ...s } : { ...DEFAULTS };
     } catch (e) {
       toast('تعذّر تحميل البيانات. أعيدوا فتح الصفحة.');
     }
     sortBabies();
     applyTheme();
+  }
+
+  /* ---------- Boot ---------- */
+  async function boot(saved) {
+    await BT.store.init();
+    await load();
     readHash();
     render();
     if (saved && saved.draft) openBabyForm(saved.editingId, saved);
     else if (saved && saved.growth && active()) BT.growth.openForm(active(), saved.growth.editId, saved.growth.draft);
     else if (saved && saved.log && active()) BT.log.openForm(active(), saved.log.type, saved.log.editId, saved.log.draft);
     else if (saved && saved.ms && active()) BT.expect.openForm(active(), saved.ms.mid, saved.ms.draft);
+    else if (saved && saved.jr && active()) BT.journal.openForm(active(), saved.jr.id, null, saved.jr.draft);
   }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready((d) => boot(d || {}));

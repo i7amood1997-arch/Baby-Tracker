@@ -139,5 +139,24 @@ window.BT = window.BT || {};
       return r;
     });
   }
-  BT.demo = { make, growth, days, milestones, health };
+  /* A few memories (without photos) and reminders switched on */
+  function journal(babies) {
+    const out = [];
+    babies.forEach((b) => {
+      const birth = BT.parseYmd(b.birthDate), age = BT.dayDiff(birth, BT.today());
+      const on = (d) => BT.ymd(new Date(birth.getFullYear(), birth.getMonth(), birth.getDate() + d));
+      const list = b.id === 'demo-layan'
+        ? [[0, 'يوم الولادة', 'وصلت ليان في الرابعة والنصف فجرًا، وكان أول من حملها بابا.'], [70, 'أول ابتسامة', 'ابتسمت لجدتها وهي تغني لها.'], [118, 'أول ضحكة', 'ضحكت بصوت عالٍ عندما لعبنا الاختباء والظهور.']]
+        : [[0, 'يوم الولادة', ''], [215, 'أول سن', 'القاطع السفلي ظهر بعد ليلة متعبة.'], [380, 'أول خطوة', 'ثلاث خطوات من الكنبة إلى ماما!'], [560, 'أول يوم عيد', 'لبس ثوبه الجديد ووزّع الحلوى.']];
+      list.filter(([d]) => d <= age).forEach(([d, t, n], i) => out.push({ id: 'demo-j-' + b.id.slice(5) + '-' + i, babyId: b.id, date: on(d), title: t, note: n, photo: '', demo: true, createdAt: i }));
+    });
+    return out;
+  }
+  function reminders(babies) {
+    return [].concat(...babies.map((b) => [
+      { id: b.id + '_vax', babyId: b.id, kind: 'vax', on: true, days: 3, demo: true },
+      ...(b.id === 'demo-layan' ? [{ id: b.id + '_feed', babyId: b.id, kind: 'feed', on: true, every: 180, demo: true }] : []),
+    ]));
+  }
+  BT.demo = { make, growth, days, milestones, health, journal, reminders };
 })(window.BT);

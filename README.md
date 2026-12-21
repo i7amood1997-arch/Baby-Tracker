@@ -30,7 +30,16 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
   Ministry's published table) with due / overdue status and per-dose or per-visit recording,
   doctor visits and questions for the next visit, primary-teeth chart, allergies, illnesses
   and medicines, an emergency card with tap-to-call 999, next vaccine on the home screen.
-- [ ] Stage 7 – Reminders, journal, backup, PWA, final polish
+- [x] **Stage 7 – Reminders, journal, backup, PWA, final polish:** feed / vaccine / custom
+  reminders (in-app, plus device notifications where allowed), memories journal with photos,
+  JSON backup and restore, a printable doctor's report (print / PDF, or download as HTML),
+  installable PWA with offline support, and a full review across screens, sizes, themes and
+  numeral styles.
+
+## Install on a phone
+Serve the folder over HTTPS (for example GitHub Pages), open it in Safari or Chrome, and
+choose "Add to Home Screen". The service worker (`sw.js`) caches the app for offline use;
+bump `VERSION` in `sw.js` when files change.
 
 ## Files
 - `index.html` – page shell and bottom navigation
@@ -48,6 +57,9 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
 - `js/expect.js` – ماذا أتوقع tab, milestone checklist and achievements
 - `js/data/vaccines-bh.js` – Bahrain MOH childhood vaccination schedule (with source)
 - `js/health.js` – الصحة tab: vaccinations, visits, teeth, health record, emergency card
+- `js/journal.js` – memories journal
+- `js/extras.js` – reminders, backup / restore, doctor's report, install prompt
+- `manifest.webmanifest`, `sw.js`, `icons/` – installable app and offline cache
 - `js/demo.js` – sample babies and measurements (flagged `demo: true`)
 - `js/app.js` – screens, forms, settings, router
 

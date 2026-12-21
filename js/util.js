@@ -33,10 +33,12 @@ window.BT = window.BT || {};
     skill: ['مهارة', 'مهارتان', 'مهارات', 'مهارة'],
     dose: ['جرعة', 'جرعتان', 'جرعات', 'جرعة'],
     question: ['سؤال', 'سؤالان', 'أسئلة', 'سؤالًا'],
+    memory: ['ذكرى', 'ذكريان', 'ذكريات', 'ذكرى'],
+    child: ['طفل', 'طفلان', 'أطفال', 'طفلًا'],
   };
   function plural(n, unit, solo) {
     const f = U[unit];
-    if (n === 1) return solo ? f[0] + (['year', 'nap', 'skill', 'dose'].includes(unit) ? ' واحدة' : ' واحد') : f[0];
+    if (n === 1) return solo ? f[0] + (['year', 'nap', 'skill', 'dose', 'memory'].includes(unit) ? ' واحدة' : ' واحد') : f[0];
     if (n === 2) return f[1];
     const r = n % 100;
     if (r >= 3 && r <= 10) return num(n) + ' ' + f[2];
@@ -74,7 +76,7 @@ window.BT = window.BT || {};
      <14 days: days · <1 month: weeks+days · <24 months: months+days · else years+months */
   function agePhrase(birth, on) {
     const d = diff(birth, on);
-    if (d.total < 14 && d.months === 0) return d.total === 0 ? 'يومه الأول' : plural(d.total, 'day', true);
+    if (d.total < 14 && d.months === 0) return d.total === 0 ? 'يوم الولادة' : plural(d.total, 'day', true);
     if (d.months === 0) {
       const w = Math.floor(d.total / 7), r = d.total % 7;
       return plural(w, 'week', true) + (r ? ' و' + plural(r, 'day') : '');

@@ -199,6 +199,67 @@ window.BT = window.BT || {};
   }
 
   /* ---------- Chart (SVG, drawn at its real width; age runs right → left) ---------- */
+  /* Chart drawing shared by the النمو tab and the doctor's report.
+     Returns the SVG inner markup and the x scale. Age runs right → left. */
+  function chartSvg(b, key, R, W, H, selId) {
+    const m = METRICS[key];
+    const D = Math.min(MAX_DAY, Math.round(R * DPM));
+    const inRange = points(b, key).filter((p) => p.r && !p.r.na && p.r.day <= D);
+    const pr = 40, pl = 26, pt = 10, pb = 28;
+    const days = []; for (let d = 0; d <= D; d += Math.max(1, Math.round(D / 90))) days.push(d);
+    if (days[days.length - 1] !== D) days.push(D);
+    if (key === 'length' && D > 730) { const i = days.findIndex((d) => d > 730); days.splice(i, 0, 730, 731); }
+    const curve = (l) => days.map((d) => [d, valueAt(lms(m.table, b.sex, d), ZL[l])]);
+    const C = {}; LINES.forEach((l) => (C[l] = curve(l)));
+    let lo = Math.min(...C[3].map((p) => p[1]), ...inRange.map((p) => p.value));
+    let hi = Math.max(...C[97].map((p) => p[1]), ...inRange.map((p) => p.value));
+    const padv = (hi - lo) * 0.04; lo -= padv; hi += padv;
+    const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find((s) => (hi - lo) / s <= 6) || 20;
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const X = (d) => W - pr - (d / D) * (W - pr - pl);
+    const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+    const path = (arr) => arr.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+    const area = (a, z) => path(a) + z.slice().reverse().map((p) => 'L' + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('') + 'Z';
+    let s = '';
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      const y = Y(v).toFixed(1);
+      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" class="gl"/>' +
+        '<text x="' + (W - pr + 6) + '" y="' + y + '" class="tk" dy="4" text-anchor="start">' + num(+v.toFixed(2)) + '</text>';
+    }
+    const mstep = R <= 6 ? 1 : R <= 12 ? 2 : R <= 24 ? 3 : 6;
+    for (let mo = 0; mo <= R; mo += mstep) {
+      const x = X(Math.min(D, mo * DPM)).toFixed(1);
+      s += '<line x1="' + x + '" x2="' + x + '" y1="' + pt + '" y2="' + (H - pb) + '" class="gl v"/>' +
+        '<text x="' + x + '" y="' + (H - 8) + '" class="tk" text-anchor="middle">' + num(mo) + '</text>';
+    }
+    s += '<path d="' + area(C[97], C[3]) + '" class="b-out"/><path d="' + area(C[85], C[15]) + '" class="b-in"/>';
+    LINES.forEach((l) => { s += '<path d="' + path(C[l]) + '" class="pl' + (l === 50 ? ' med' : '') + '"/>'; });
+    // Percentile labels at the far (left) end, skipping any that would collide
+    let lastY = -99;
+    [97, 85, 50, 15, 3].forEach((l) => {
+      const y = Y(C[l][C[l].length - 1][1]);
+      if (y - lastY >= 12) { s += '<text x="' + (pl - 4) + '" y="' + y.toFixed(1) + '" dy="4" class="tk pc" text-anchor="end">' + num(l) + '</text>'; lastY = y; }
+    });
+    if (inRange.length) {
+      if (inRange.length > 1) s += '<path d="' + path(inRange.map((p) => [p.r.day, p.value])) + '" class="kid"/>';
+      inRange.forEach((p) => {
+        const on = p.id === (ui.sel || inRange[inRange.length - 1].id);
+        s += '<circle cx="' + X(p.r.day).toFixed(1) + '" cy="' + Y(p.value).toFixed(1) + '" r="' + (on ? 7 : 5) + '" class="dot' + (on ? ' on' : '') + '"/>';
+      });
+    }
+    return { s, X, inRange };
+  }
+  // A complete, self-styled SVG (for the printable report)
+  function staticChart(b, key, W = 640, H = 300) {
+    const pts = points(b, key).filter((p) => p.r && !p.r.na);
+    const nowDay = ageDays(b, BT.ymd(BT.today())).day, maxPt = pts.reduce((a, p) => Math.max(a, p.r.day), 0);
+    const R = [6, 12, 24, 36].find((r) => Math.max(nowDay, maxPt) <= (r - 1) * DPM) || 36;
+    const { s } = chartSvg(b, key, R, W, H, 'none');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="direction:ltr;font-family:inherit">' +
+      '<style>.gl{stroke:#e8ddd5;stroke-width:1}.gl.v{stroke-dasharray:2 4}.tk{fill:#7a6458;font-size:11px}.tk.pc{fill:#3f7a54;font-weight:600}.b-out{fill:#3f7a54;opacity:.12}.b-in{fill:#3f7a54;opacity:.16}' +
+      '.pl{fill:none;stroke:#3f7a54;stroke-width:1;opacity:.55}.pl.med{stroke-width:1.6;opacity:.9;stroke-dasharray:5 4}.kid{fill:none;stroke:#0d6a6f;stroke-width:2.5}.dot{fill:#0d6a6f;stroke:#fff;stroke-width:2}</style>' + s + '</svg>';
+  }
+
   let chartObs = null;
   function chart(b) {
     const el = $('#g-chart');
@@ -216,48 +277,7 @@ window.BT = window.BT || {};
     function draw() {
       if (!el.isConnected) { if (chartObs) chartObs.disconnect(); return; }
       const W = Math.max(280, el.clientWidth), H = Math.round(Math.min(360, Math.max(260, W * 0.62)));
-      const pr = 40, pl = 26, pt = 10, pb = 28;
-      const days = []; for (let d = 0; d <= D; d += Math.max(1, Math.round(D / 90))) days.push(d);
-      if (days[days.length - 1] !== D) days.push(D);
-      if (key === 'length' && D > 730) { const i = days.findIndex((d) => d > 730); days.splice(i, 0, 730, 731); }
-      const curve = (l) => days.map((d) => [d, valueAt(lms(m.table, b.sex, d), ZL[l])]);
-      const C = {}; LINES.forEach((l) => (C[l] = curve(l)));
-      let lo = Math.min(...C[3].map((p) => p[1]), ...inRange.map((p) => p.value));
-      let hi = Math.max(...C[97].map((p) => p[1]), ...inRange.map((p) => p.value));
-      const padv = (hi - lo) * 0.04; lo -= padv; hi += padv;
-      const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find((s) => (hi - lo) / s <= 6) || 20;
-      lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
-      const X = (d) => W - pr - (d / D) * (W - pr - pl);
-      const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
-      const path = (arr) => arr.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
-      const area = (a, z) => path(a) + z.slice().reverse().map((p) => 'L' + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('') + 'Z';
-      let s = '';
-      for (let v = lo; v <= hi + 1e-9; v += step) {
-        const y = Y(v).toFixed(1);
-        s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" class="gl"/>' +
-          '<text x="' + (W - pr + 6) + '" y="' + y + '" class="tk" dy="4" text-anchor="start">' + num(+v.toFixed(2)) + '</text>';
-      }
-      const mstep = R <= 6 ? 1 : R <= 12 ? 2 : R <= 24 ? 3 : 6;
-      for (let mo = 0; mo <= R; mo += mstep) {
-        const x = X(Math.min(D, mo * DPM)).toFixed(1);
-        s += '<line x1="' + x + '" x2="' + x + '" y1="' + pt + '" y2="' + (H - pb) + '" class="gl v"/>' +
-          '<text x="' + x + '" y="' + (H - 8) + '" class="tk" text-anchor="middle">' + num(mo) + '</text>';
-      }
-      s += '<path d="' + area(C[97], C[3]) + '" class="b-out"/><path d="' + area(C[85], C[15]) + '" class="b-in"/>';
-      LINES.forEach((l) => { s += '<path d="' + path(C[l]) + '" class="pl' + (l === 50 ? ' med' : '') + '"/>'; });
-      // Percentile labels at the far (left) end, skipping any that would collide
-      let lastY = -99;
-      [97, 85, 50, 15, 3].forEach((l) => {
-        const y = Y(C[l][C[l].length - 1][1]);
-        if (y - lastY >= 12) { s += '<text x="' + (pl - 4) + '" y="' + y.toFixed(1) + '" dy="4" class="tk pc" text-anchor="end">' + num(l) + '</text>'; lastY = y; }
-      });
-      if (inRange.length) {
-        if (inRange.length > 1) s += '<path d="' + path(inRange.map((p) => [p.r.day, p.value])) + '" class="kid"/>';
-        inRange.forEach((p) => {
-          const on = p.id === (ui.sel || inRange[inRange.length - 1].id);
-          s += '<circle cx="' + X(p.r.day).toFixed(1) + '" cy="' + Y(p.value).toFixed(1) + '" r="' + (on ? 7 : 5) + '" class="dot' + (on ? ' on' : '') + '"/>';
-        });
-      }
+      const { s, X, inRange: _r } = chartSvg(b, key, R, W, H, ui.sel);
       el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>';
       const svg = el.firstChild;
       svg.onclick = (e) => {
@@ -403,5 +423,5 @@ window.BT = window.BT || {};
 
   const snap = () => (ui.draft ? { draft: ui.draft, editId: ui.editId } : null);
 
-  BT.growth = { METRICS, lms, valueAt, zscore, cdf, ageDays, assess, points, flags, view, mount, openForm, homeCard, snap, recordsFor };
+  BT.growth = { staticChart, METRICS, lms, valueAt, zscore, cdf, ageDays, assess, points, flags, view, mount, openForm, homeCard, snap, recordsFor };
 })(window.BT);
