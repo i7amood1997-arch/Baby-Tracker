@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نَمَا · ثلاثة اتجاهات للتصميم</title>
+<meta name="claude:search" content="A comparison page of three new visual design directions for an Arabic baby tracker app: a swaddle-print style, a dark night-instrument style built around a 24-hour dial, and a health-booklet style with handwritten entries and stamps. Each direction shows the home screen and the daily log as phone mockups with its idea, strengths and risk.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap">
+<style>
+:root { color-scheme: light dark; --bg: light-dark(#f3f2ef, #141414); --ink: light-dark(#1b1b1b, #f1f1f1); --mut: light-dark(#5e5e5e, #a9a9a9); --card: light-dark(#ffffff, #1f1f1f); --line: light-dark(#e2e0da, #2e2e2e); }
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 Almarai, Tahoma, sans-serif; overflow-x: clip; }
+header, section { max-width: 1240px; margin: 0 auto; padding: 0 max(20px, 4vw); }
+header { padding-top: 48px; padding-bottom: 8px; }
+h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.15; margin: 0; font-weight: 800; }
+header p { color: var(--mut); max-width: 62ch; margin: 12px 0 0; font-size: 17px; }
+.opt { margin-top: 48px; padding-bottom: 48px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@media (min-width: 980px) { .opt { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.shots figure { margin: 0; }
+.shots img { width: 100%; height: auto; display: block; border-radius: 28px; box-shadow: 0 2px 4px #0000001a, 0 24px 48px -24px #00000059; }
+.shots figcaption { text-align: center; color: var(--mut); font-size: 14px; margin-top: 8px; }
+.txt h2 { font-size: clamp(26px, 4vw, 34px); margin: 0; line-height: 1.25; }
+.txt .tag { display: inline-block; font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px; color: #fff; }
+.txt p { margin: 10px 0 0; max-width: 60ch; }
+.txt h3 { font-size: 16px; margin: 22px 0 6px; }
+.txt ul { margin: 0; padding-inline-start: 20px; }
+.txt li { margin: 4px 0; }
+.risk { margin-top: 18px; padding: 12px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
+.foot { color: var(--mut); font-size: 14px; padding-top: 28px; padding-bottom: 56px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ثلاثة اتجاهات جديدة لتصميم نَمَا</h1>
+  <p>لكل اتجاه عالمه الخاص المستمد من أشياء تعرفها عائلتكم: قماط الطفل، وساعات الرضاعة الليلية، ودفتر صحة الطفل في المركز الصحي. نفس الشاشتين ونفس بيانات ليان في الثلاثة، ليكون الحكم على التصميم وحده.</p>
+</header>
+
+<section class="opt" id="a-swaddle">
+  <div class="shots"><figure><img src="shots/a-swaddle-home.webp" alt="الاتجاه أ: الشاشة الرئيسية" loading="lazy" width="780" height="1688"><figcaption>الرئيسية</figcaption></figure><figure><img src="shots/a-swaddle-log.webp" alt="الاتجاه أ: السجل اليومي" loading="lazy" width="780" height="1688"><figcaption>السجل اليومي</figcaption></figure></div>
+  <div class="txt">
+    <span class="tag" style="background:#27307c">الاتجاه أ</span>
+    <h2>القماط: قطن مطبوع وملصق مخيط</h2>
+    <p>التطبيق يرتدي ما ترتديه ليان: قماش قطني مطبوع بأهلّة ونجوم وبراعم، وعليه بطاقة اسم مخيطة تحمل عمرها بخط كبير دافئ. أزرار التسجيل ملصقات قماشية بأطراف مقصوصة، ولكل عادة لون حبر ثابت.</p>
+    <h3>لماذا يناسب نَمَا</h3>
+    <ul><li>شخصية واضحة تُعرف من أول نظرة، بعيدة عن البطاقات الباستيل المعتادة.</li><li>ألوان مشبعة (نيلي، زعفراني، برتقالي، أخضر) تجعل كل عادة سهلة التمييز.</li><li>يمكن صنع النقشة والملصقات برسومات Magnific بنفس الروح.</li></ul>
+    <div class="risk"><b>المخاطرة:</b> مرح أكثر من الاتجاهين الآخرين؛ يحتاج انضباطًا في الشاشات الكثيفة (الرسوم البيانية والتقارير) حتى لا تزاحم النقشة البيانات.</div>
+  </div>
+</section>
+
+<section class="opt" id="b-night">
+  <div class="shots"><figure><img src="shots/b-night-home.webp" alt="الاتجاه ب: الشاشة الرئيسية" loading="lazy" width="780" height="1688"><figcaption>الرئيسية</figcaption></figure><figure><img src="shots/b-night-log.webp" alt="الاتجاه ب: السجل اليومي" loading="lazy" width="780" height="1688"><figcaption>السجل اليومي</figcaption></figure></div>
+  <div class="txt">
+    <span class="tag" style="background:#0b1026">الاتجاه ب</span>
+    <h2>منتصف الليل: أداة تُقرأ في الثالثة فجرًا</h2>
+    <p>اليوم كله في قرص واحد من ٢٤ ساعة: أقواس النوم، ونقاط الرضعات والحفاضات، ونقطة ذهبية للآن. في المركز الرقم الذي تبحثون عنه نصف نائمين: كم مضى على آخر رضعة. ألوان ليلية هادئة لا تبهر العين في غرفة مظلمة.</p>
+    <h3>لماذا يناسب نَمَا</h3>
+    <ul><li>مبني على أصعب لحظة استخدام: ليلًا، بيد واحدة، والطفل على الكتف.</li><li>القرص فكرة خاصة بنَمَا تختصر اليوم كله في نظرة، كما في ساعات اللياقة الراقية.</li><li>نسخة نهارية بنفس الأسلوب للاستخدام في الضوء.</li></ul>
+    <div class="risk"><b>المخاطرة:</b> الطابع الليلي أقل دفئًا من الاتجاهين الآخرين في شاشات القراءة الطويلة مثل «ماذا أتوقع»؛ يحتاج نسخة نهارية متقنة.</div>
+  </div>
+</section>
+
+<section class="opt" id="c-booklet">
+  <div class="shots"><figure><img src="shots/c-booklet-home.webp" alt="الاتجاه ج: الشاشة الرئيسية" loading="lazy" width="780" height="1688"><figcaption>الرئيسية</figcaption></figure><figure><img src="shots/c-booklet-log.webp" alt="الاتجاه ج: السجل اليومي" loading="lazy" width="780" height="1688"><figcaption>السجل اليومي</figcaption></figure></div>
+  <div class="txt">
+    <span class="tag" style="background:#1d5a45">الاتجاه ج</span>
+    <h2>دفتر الصحة: مطبوع، ومكتوب باليد، ومختوم</h2>
+    <p>مثل دفتر صحة الطفل الذي تحملونه إلى المركز الصحي: حقول مطبوعة بالأخضر، وإدخالات بخط الرقعة بالحبر الأزرق، وأختام حمراء للتسجيل وللتطعيمات المستحقة، وألسنة ملونة على حافة الدفتر بدل شريط التنقل.</p>
+    <h3>لماذا يناسب نَمَا</h3>
+    <ul><li>أكثر الاتجاهات «بحرينية» وأصالة: الخط الذي نكتب به، والدفتر الذي نعرفه.</li><li>يجعل السجل وثيقة شخصية للعائلة، لا لوحة بيانات.</li><li>التقرير للطبيب يصبح صفحة من الدفتر نفسه.</li></ul>
+    <div class="risk"><b>المخاطرة:</b> خط الرقعة جميل لكنه أبطأ في القراءة من الخط المطبوع؛ نستخدمه للقيم القصيرة فقط ونُبقي المعلومات المهمة بخط واضح.</div>
+  </div>
+</section>
+
+<section class="foot"><p>إن لم يناسبكم أي منها، يمكن صنع ثلاثة غيرها، أو العودة إلى تصميم مألوف تقليدي لتطبيقات متابعة الأطفال ونتقنه بالكامل.</p></section>
+</body>
+</html>

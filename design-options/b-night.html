@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option B · Night instrument</title>
+<!--
+THESIS: نَمَا as a bedside instrument read at 3 a.m. — the day is a 24-hour dial, not a stack of cards.
+OWN-WORLD: drenched midnight indigo, moonlight gold for "now", one hue per habit (sleep periwinkle, feed apricot, diaper sea-green); Reem Kufi numerals, Almarai text; hairline rings, no card shadows, controls as lit rings.
+STORY: glance → "when did she last eat, how long has she slept" → one-tap log.
+FIRST VIEWPORT: the dial fills the top; elapsed time since the last feed sits in its centre in large Kufi numerals; four ring buttons below.
+FORM: grounded list #2 (night feed). Seed 3b2638df.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Reem+Kufi:wght@500;600;700&display=swap">
+<style>
+:root { --bg: #0b1026; --bg2: #11173a; --line: #262e5c; --ink: #eef0ff; --mut: #9aa2d0; --moon: #f6d98c; --sleep: #93a8ff; --feed: #ffb07c; --diaper: #78dcc6; --warm: #ffcf7a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #000; font-family: Almarai, sans-serif; color: var(--ink); }
+.phone { width: 390px; height: 844px; overflow: hidden; position: relative; background: radial-gradient(120% 70% at 50% 18%, #1b2458 0%, var(--bg) 60%); }
+.status { height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 0 28px; font: 600 15px -apple-system, system-ui; direction: ltr; color: #fff; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 6px 20px 0; }
+.who { display: flex; align-items: center; gap: 10px; }
+.who img { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px #ffffff22; }
+.who b { font-size: 17px; font-weight: 800; display: block; }
+.who small { color: var(--mut); font-size: 13px; }
+.ib { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--mut); }
+.dial { position: relative; width: 320px; height: 320px; margin: 14px auto 0; }
+.dial svg { position: absolute; inset: 0; }
+.center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.center small { color: var(--mut); font-size: 13px; letter-spacing: 0; }
+.center .big { font-family: Almarai, sans-serif; font-weight: 800; font-size: 60px; line-height: 1; margin: 6px 0 4px; color: #fff; }
+.center .big span { font-size: 26px; color: var(--mut); margin: 0 3px; }
+.center .side { font-size: 13px; color: var(--feed); }
+.legend { display: flex; justify-content: center; gap: 16px; margin-top: 8px; font-size: 12.5px; color: var(--mut); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: 1px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 20px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stat { padding: 12px 4px; text-align: center; }
+.stat + .stat { border-right: 1px solid var(--line); }
+.stat b { font-family: Almarai, sans-serif; font-size: 22px; font-weight: 800; display: block; }
+.stat small { color: var(--mut); font-size: 12px; }
+.acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 20px 0; }
+.act { display: grid; justify-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.act span { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid currentColor; }
+.act.feed span { color: var(--feed); box-shadow: 0 0 24px -6px var(--feed); }
+.act.sleep span { color: var(--sleep); box-shadow: 0 0 24px -6px var(--sleep); }
+.act.diaper span { color: var(--diaper); box-shadow: 0 0 24px -6px var(--diaper); }
+.act.measure span { color: var(--mut); }
+.next { margin: 20px 20px 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(90deg, #f6d98c14, #f6d98c05); border: 1px solid #f6d98c33; }
+.next b { color: var(--moon); font-size: 15px; }
+.next small { display: block; color: var(--mut); font-size: 12.5px; margin-top: 2px; }
+.nav { position: absolute; left: 16px; right: 16px; bottom: 24px; height: 64px; border-radius: 32px; background: #141a40e6; border: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; text-align: center; font-size: 11px; color: var(--mut); backdrop-filter: blur(12px); }
+.nav .on { color: var(--moon); }
+.nav svg { display: block; margin: 0 auto 3px; }
+/* log screen */
+.hdr { padding: 8px 20px 0; }
+.hdr h1 { font-family: 'Reem Kufi', sans-serif; font-size: 34px; font-weight: 600; }
+.hdr p { color: var(--mut); font-size: 14px; margin-top: 2px; }
+.days { display: flex; gap: 8px; padding: 14px 20px 0; }
+.days span { flex: 1; text-align: center; padding: 8px 0; border-radius: 14px; border: 1px solid var(--line); font-size: 12px; color: var(--mut); }
+.days span b { display: block; font-family: Almarai; font-weight: 800; font-size: 18px; color: var(--ink); }
+.days .on { background: var(--moon); color: #241b05; border-color: transparent; }
+.days .on b { color: #241b05; }
+.strip { margin: 16px 20px 0; height: 46px; position: relative; border-radius: 12px; background: #ffffff08; border: 1px solid var(--line); overflow: hidden; }
+.strip i { position: absolute; top: 9px; bottom: 9px; border-radius: 6px; }
+.tl { margin: 16px 20px 0; position: relative; }
+.tl::before { content: ''; position: absolute; right: 63px; top: 6px; bottom: 0; width: 1px; background: var(--line); }
+.ev { display: grid; grid-template-columns: 52px 22px 1fr; gap: 0 10px; align-items: start; padding: 9px 0; }
+.ev time { font-family: Almarai; font-weight: 700; font-size: 14px; color: var(--mut); text-align: left; padding-top: 1px; direction: ltr; }
+.ev .dot { width: 11px; height: 11px; border-radius: 50%; margin: 6px auto 0; box-shadow: 0 0 0 4px var(--bg); position: relative; z-index: 1; }
+.ev b { font-size: 15.5px; }
+.ev small { display: block; color: var(--mut); font-size: 13px; margin-top: 1px; }
+.fab { position: absolute; left: 24px; bottom: 104px; height: 56px; padding: 0 22px; border-radius: 28px; background: var(--moon); color: #241b05; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; box-shadow: 0 10px 30px -8px #f6d98c80; }
+</style>
+</head>
+<body>
+<div class="phone" id="home">
+  <div class="status"><span>4:12</span><span>●●● 5G ▮</span></div>
+  <div class="top">
+    <div class="who"><img src="../img/baby-girl.webp" alt=""><div><b>ليان</b><small>٤ أشهر و٣ أيام</small></div></div>
+    <div class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></div>
+  </div>
+  <div class="dial"><svg id="dial" width="320" height="320" viewBox="0 0 320 320"></svg>
+    <div class="center"><small>منذ آخر رضعة</small><div class="big">١<span>س</span>٢٥<span>د</span></div><div class="side">الجهة التالية: اليمنى</div></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--sleep)"></i>نوم</span><span><i style="background:var(--feed)"></i>رضاعة</span><span><i style="background:var(--diaper)"></i>حفاض</span></div>
+  <div class="stats">
+    <div class="stat"><b>١٣:٤٠</b><small>نوم في ٢٤ ساعة</small></div>
+    <div class="stat"><b>٧</b><small>رضعات</small></div>
+    <div class="stat"><b>٦</b><small>حفاضات</small></div>
+  </div>
+  <div class="acts">
+    <div class="act feed"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5h4M10.5 2.5V5M13.5 2.5V5"/><path d="M8.5 8.5a3 3 0 0 1 2-3.5h3a3 3 0 0 1 2 3.5V19a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/></svg></span>رضاعة</div>
+    <div class="act sleep"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M19.5 14.5A7.8 7.8 0 1 1 9.5 4.5a6.2 6.2 0 0 0 10 10z"/></svg></span>نوم</div>
+    <div class="act diaper"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5s6 6.3 6 10.8a6 6 0 0 1-12 0C6 9.8 12 3.5 12 3.5z"/></svg></span>حفاض</div>
+    <div class="act measure"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10 8v4.5M13.5 8v3M17 8v4.5"/></svg></span>قياس</div>
+  </div>
+  <div class="next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f6d98c" stroke-width="1.8"><path d="M12 20.5s-7.5-4.6-9.2-9.4A4.8 4.8 0 0 1 12 7.3a4.8 4.8 0 0 1 9.2 3.8C19.5 15.9 12 20.5 12 20.5z"/></svg><div><b>تطعيمات الشهر الرابع</b><small>كان موعدها ١٨ ديسمبر · ٤ جرعات</small></div></div>
+  <div class="nav"><div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>اليوم</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>السجل</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20.5h18"/><path d="M5 16.5l4.5-5 3.5 3 6-7.5"/></svg>النمو</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5.5h6a3 3 0 0 1 3 3V20a2.4 2.4 0 0 0-2.4-2.2H3z"/><path d="M21 5.5h-6a3 3 0 0 0-3 3V20a2.4 2.4 0 0 1 2.4-2.2H21z"/></svg>ماذا أتوقع</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7.5-4.6-9.2-9.4A4.8 4.8 0 0 1 12 7.3a4.8 4.8 0 0 1 9.2 3.8C19.5 15.9 12 20.5 12 20.5z"/></svg>الصحة</div></div>
+</div>
+
+<div class="phone" id="log" style="margin-top:20px">
+  <div class="status"><span>4:12</span><span>●●● 5G ▮</span></div>
+  <div class="hdr"><h1>السجل</h1><p>ليان · الأحد ٢١ ديسمبر</p></div>
+  <div class="days"><span>الخميس<b>١٨</b></span><span>الجمعة<b>١٩</b></span><span>السبت<b>٢٠</b></span><span class="on">اليوم<b>٢١</b></span></div>
+  <div class="strip" id="strip"></div>
+  <div class="tl">
+    <div class="ev"><time>3:05</time><i class="dot" style="background:var(--feed)"></i><div><b>رضاعة طبيعية</b><small>اليمنى ١٢ د · اليسرى ٨ د</small></div></div>
+    <div class="ev"><time>2:45</time><i class="dot" style="background:var(--diaper)"></i><div><b>حفاض مبلل</b></div></div>
+    <div class="ev"><time>12:50</time><i class="dot" style="background:var(--sleep)"></i><div><b>قيلولة</b><small>ساعتان · حتى ٢:٥٠</small></div></div>
+    <div class="ev"><time>12:30</time><i class="dot" style="background:var(--feed)"></i><div><b>رضّاعة</b><small>٩٠ مل · حليب الأم</small></div></div>
+    <div class="ev"><time>9:50</time><i class="dot" style="background:var(--feed)"></i><div><b>رضاعة طبيعية</b><small>اليمنى ١٥ د · اليسرى ٩ د</small></div></div>
+    <div class="ev"><time>8:20</time><i class="dot" style="background:var(--sleep)"></i><div><b>قيلولة</b><small>ساعة و٣٠ د</small></div></div>
+  </div>
+  <div class="fab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>إضافة</div>
+  <div class="nav"><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>اليوم</div><div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M8.5 10h7M8.5 14h7"/></svg>السجل</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20.5h18"/><path d="M5 16.5l4.5-5 3.5 3 6-7.5"/></svg>النمو</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5.5h6a3 3 0 0 1 3 3V20a2.4 2.4 0 0 0-2.4-2.2H3z"/><path d="M21 5.5h-6a3 3 0 0 0-3 3V20a2.4 2.4 0 0 1 2.4-2.2H21z"/></svg>ماذا أتوقع</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7.5-4.6-9.2-9.4A4.8 4.8 0 0 1 12 7.3a4.8 4.8 0 0 1 9.2 3.8C19.5 15.9 12 20.5 12 20.5z"/></svg>الصحة</div></div>
+</div>
+<script>
+{
+  // 24-hour dial: midnight at the top, running clockwise like any clock
+  const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('dial'), C = 160, R = 132;
+  const ang = (h) => (h / 24) * 2 * Math.PI - Math.PI / 2;
+  const pt = (h, r) => [C + r * Math.cos(ang(h)), C + r * Math.sin(ang(h))];
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  el('circle', { cx: C, cy: C, r: R, fill: 'none', stroke: '#262e5c', 'stroke-width': 14 });
+  for (let h = 0; h < 24; h++) { const [x1, y1] = pt(h, R + 16), [x2, y2] = pt(h, R + (h % 6 ? 19 : 23)); el('line', { x1, y1, x2, y2, stroke: h % 6 ? '#3a4380' : '#9aa2d0', 'stroke-width': h % 6 ? 1 : 1.6 }); }
+  [['٠٠', 0], ['٦', 6], ['١٢', 12], ['١٨', 18]].forEach(([t, h]) => { const [x, y] = pt(h, R - 28); const tx = el('text', { x, y: y + 5, 'text-anchor': 'middle', fill: '#9aa2d0', 'font-size': 13, 'font-family': 'Almarai' }); tx.textContent = t; });
+  const arc = (a, b, color, w) => { const [x1, y1] = pt(a, R), [x2, y2] = pt(b, R); const large = ((b - a + 24) % 24) > 12 ? 1 : 0; el('path', { d: `M${x1} ${y1} A${R} ${R} 0 ${large} 1 ${x2} ${y2}`, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round' }); };
+  [[21 - 24, 2.17], [2.75, 6.5], [8.33, 9.83], [12.83, 14.83]].forEach(([a, b]) => arc((a + 24) % 24, b, '#93a8ff', 14));
+  [2.25, 6.67, 9.83, 12.5].forEach((h) => { const [x, y] = pt(h, R); el('circle', { cx: x, cy: y, r: 5.5, fill: '#ffb07c', stroke: '#0b1026', 'stroke-width': 2.5 }); });
+  [2.67, 7, 11, 14.75].forEach((h) => { const [x, y] = pt(h, R - 20); el('circle', { cx: x, cy: y, r: 3, fill: '#78dcc6' }); });
+  const now = 16.2, [nx, ny] = pt(now, R);
+  el('circle', { cx: nx, cy: ny, r: 10, fill: '#f6d98c33' }); el('circle', { cx: nx, cy: ny, r: 6, fill: '#f6d98c' });
+  // sleep strip on the log screen (00 → 24, right to left)
+  const s = document.getElementById('strip');
+  [[0, 2.17], [2.75, 6.5], [8.33, 9.83], [12.83, 14.83], [21, 24]].forEach(([a, b]) => { const i = document.createElement('i'); i.style.background = '#93a8ff'; i.style.right = (a / 24 * 100) + '%'; i.style.width = ((b - a) / 24 * 100) + '%'; s.appendChild(i); });
+  [2.25, 6.67, 9.83, 12.5, 15.5].forEach((h) => { const i = document.createElement('i'); i.style.background = '#ffb07c'; i.style.right = (h / 24 * 100) + '%'; i.style.width = '3px'; i.style.top = '14px'; i.style.bottom = '14px'; s.appendChild(i); });
+}
+</script>
+</body>
+</html>
