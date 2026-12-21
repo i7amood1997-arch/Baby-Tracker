@@ -1,7 +1,8 @@
 /* نَمَا — offline support for the installed app.
-   The app shell is cached on install; own files are served cache-first and refreshed in
-   the background, fonts are cached as they load. Bump VERSION when files change. */
-const VERSION = 'nama-v11';
+   The app shell is cached on install. The page (navigation) is network-first with an
+   offline fallback; other own files are served from cache and refreshed in the
+   background; fonts are cached as they load. Bump VERSION when files change. */
+const VERSION = 'nama-v12';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/util.js', 'js/store.js', 'js/data/who-growth.js', 'js/demo.js', 'js/growth.js', 'js/log.js',
@@ -22,6 +23,15 @@ self.addEventListener('fetch', (e) => {
   const own = url.origin === self.location.origin;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!own && !font) return;
+  // The page itself: always try the network first so updates (and install-time settings
+  // such as the iPhone status bar) are never stuck behind an old cached copy.
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('index.html', copy)); }
+      return res;
+    }).catch(() => caches.open(VERSION).then((c) => c.match('index.html'))));
+    return;
+  }
   e.respondWith(caches.open(VERSION).then(async (cache) => {
     const hit = await cache.match(req, { ignoreSearch: own });
     const net = fetch(req).then((res) => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; }).catch(() => null);
