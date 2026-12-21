@@ -50,6 +50,10 @@ body {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .next, .stage-k { text-wrap: balance; }
+p, li, small { text-wrap: pretty; }
+.nw { white-space: nowrap; }
+.sheet:focus, .dialog:focus { outline: none; }
 h1 { font-size: clamp(32px, 8vw, 44px); line-height: 1.15; font-weight: 700; }
 h2 { font-size: 20px; line-height: 1.35; font-weight: 700; }
 h3 { font-size: 17px; line-height: 1.4; font-weight: 600; }
@@ -82,7 +86,7 @@ img { max-width: 100%; display: block; }
 .brand-ic { border-radius: 8px; }
 .av-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--muted); }
 .empty-art { width: 140px; height: auto; display: block; margin: 0 auto; }
-.icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--band-ink) 10%, transparent); color: inherit; cursor: pointer; }
+.icon-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--band-ink) 10%, transparent); color: inherit; cursor: pointer; }
 .icon-btn:hover { background: color-mix(in srgb, var(--band-ink) 16%, transparent); }
 
 /* Baby switcher chip */
@@ -209,6 +213,7 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 
 /* Settings rows */
 .rows { background: var(--card); border-radius: var(--r); overflow: hidden; }
+a.row { color: inherit; text-decoration: none; }
 .row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 60px; width: 100%; border: 0; background: transparent; text-align: start; cursor: pointer; }
 .row + .row { border-top: 1px solid var(--line); }
 .row .grow { flex: 1; }
@@ -334,7 +339,7 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .q.live { background: var(--sleep); color: var(--sleep-ink); }
 .q.live .ic { color: var(--sleep-ink); }
 .tile.on { border-style: solid; border-color: transparent; background: var(--card); }
-.tile.on b { color: var(--ink); font-size: 17px; line-height: 1.35; }
+.tile.on b { color: var(--ink); font-size: clamp(15px, 4.4vw, 17px); line-height: 1.35; }
 .tile small + b + small { margin-top: 2px; }
 .side-hint { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--muted); }
 .side-hint .ic { width: 20px; height: 20px; color: var(--feed-ink); }
@@ -367,7 +372,7 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .big:hover { background: var(--card2); }
 .big.sug:hover { background: var(--accent-soft); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chips.scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips.scroll { flex-wrap: wrap; } /* wrap instead of hiding chips off-screen */
 .chip-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; font-weight: 600; font-size: 15px; }
 .chip-btn .ic { width: 18px; height: 18px; color: var(--accent); }
 .chip-btn[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -386,7 +391,7 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .stat { background: var(--card); border-radius: var(--r-sm); padding: 12px; }
 .stat small { display: block; color: var(--muted); font-size: 13px; }
-.stat b { display: block; font-size: 22px; line-height: 1.3; }
+.stat b { display: block; font-size: clamp(17px, 5vw, 22px); line-height: 1.3; white-space: nowrap; }
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ev { width: 100%; border: 0; background: var(--card); border-radius: var(--r-sm); padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; text-align: start; cursor: pointer; }
 .ev:hover { background: var(--card2); }
@@ -394,6 +399,7 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .ev small { display: block; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .ev .ev-note { color: var(--ink); margin-top: 2px; }
 .ev .ev-care { color: var(--warn); font-weight: 500; margin-top: 4px; }
+.ev-end { color: var(--muted); opacity: .8; }
 .ev-time { width: 62px; flex: none; font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 10px; line-height: 1.35; }
 .empty-log { text-align: center; padding: 24px 12px; color: var(--muted); }
 .empty-log > .ic { width: 40px; height: 40px; color: var(--sage); }
@@ -469,7 +475,7 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .pnav b { display: block; font-size: 19px; }
 .pnav small { font-size: 13px; opacity: .8; }
 .pnav .icon-btn:disabled { opacity: .35; cursor: default; }
-.link-btn { border: 0; background: none; color: inherit; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 4px; min-height: 32px; }
+.link-btn { border: 0; background: none; color: inherit; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 4px 8px; min-height: 44px; }
 .stage { background: var(--sage-soft); border-radius: var(--r); padding: 20px; }
 .stage-k { display: flex; align-items: center; gap: 8px; color: var(--sage); font-weight: 600; font-size: 14px; }
 .stage-k .ic { width: 20px; height: 20px; }
@@ -606,8 +612,11 @@ textarea.input { resize: vertical; min-height: 100px; line-height: 1.6; }
 .j-stack img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; border: 2px solid var(--card); margin-inline-start: -14px; }
 .j-stack img:first-child { margin-inline-start: 0; }
 .rem-list { display: grid; gap: 8px; }
-.rem { display: flex; align-items: center; gap: 10px; border-radius: var(--r-sm); padding: 12px 14px; background: var(--accent-soft); }
-.rem .grow { flex: 1; }
+.rem { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-radius: var(--r-sm); padding: 12px 14px; background: var(--accent-soft); }
+.rem .grow { flex: 1 1 calc(100% - 60px); }
+.rem .btn { margin-inline-start: auto; }
+.rem .btn + .btn { margin-inline-start: 0; }
+.rem small { overflow-wrap: anywhere; }
 .rem small { display: block; color: var(--muted); font-size: 13px; }
 .rem .btn { flex: none; text-decoration: none; }
 .steps-list { margin: 0; padding-inline-start: 22px; display: grid; gap: 6px; }

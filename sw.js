@@ -1,7 +1,7 @@
 /* نَمَا — offline support for the installed app.
    The app shell is cached on install; own files are served cache-first and refreshed in
    the background, fonts are cached as they load. Bump VERSION when files change. */
-const VERSION = 'nama-v8';
+const VERSION = 'nama-v9';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/util.js', 'js/store.js', 'js/data/who-growth.js', 'js/demo.js', 'js/growth.js', 'js/log.js',

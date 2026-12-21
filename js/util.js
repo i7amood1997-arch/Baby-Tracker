@@ -158,7 +158,12 @@ window.BT = window.BT || {};
     const re = arab ? /[0-9]/ : /[٠-٩]/;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     const nodes = [];
-    while (w.nextNode()) if (re.test(w.currentNode.nodeValue)) nodes.push(w.currentNode);
+    while (w.nextNode()) {
+      const n = w.currentNode, p = n.parentNode;
+      if (p && (p.nodeName === 'STYLE' || p.nodeName === 'style' || p.nodeName === 'SCRIPT')) continue; // CSS and code keep Western digits
+      if (p && p.closest && p.closest('[data-keep-digits]')) continue; // e.g. the 123 / ١٢٣ choice itself
+      if (re.test(n.nodeValue)) nodes.push(n);
+    }
     nodes.forEach((n) => {
       n.nodeValue = arab
         ? n.nodeValue.replace(/\d/g, (d) => AR[d]).replace(/([٠-٩])\.(?=[٠-٩])/g, '$1٫')

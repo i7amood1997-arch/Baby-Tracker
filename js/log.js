@@ -494,7 +494,7 @@ window.BT = window.BT || {};
   }
   function item(b, e) {
     const T = TYPES[e.type], care = careNote(b, e);
-    const time = e.end && e.end - e.t >= MIN && e.type !== 'tummy' ? clock(e.t) + ' – ' + clock(e.end) : clock(e.t);
+    const time = e.end && e.end - e.t >= MIN && e.type !== 'tummy' ? clock(e.t) + '<br><span class="ev-end">' + clock(e.end) + '</span>' : clock(e.t);
     return '<li><button class="ev" data-ev="' + esc(e.id) + '"><span class="ev-time">' + time + '</span><span class="ev-ic ' + T.group + '">' + icon(T.icon) + '</span>' +
       '<span class="grow"><b>' + T.label + '</b><small>' + describe(b, e) + '</small>' + (e.note ? '<small class="ev-note">' + esc(e.note) + '</small>' : '') +
       (care ? '<small class="ev-care">' + esc(fixHe(b, care)) + '</small>' : '') + '</span></button></li>';

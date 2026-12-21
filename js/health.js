@@ -87,7 +87,7 @@ window.BT = window.BT || {};
   function view(b) {
     const h = rec(b);
     const sos = '<button class="sos-card" id="h-sos">' + icon('health') + '<span class="grow"><b>حالات طارئة</b><small>متى تتصلون بالإسعاف فورًا</small></span><span class="sos-num" dir="ltr">999</span></button>';
-    const tabs = '<div class="chips scroll h-tabs" role="tablist" aria-label="أقسام الصحة">' + SECS.map(([k, l]) => '<button class="chip-btn" role="tab" data-hsec="' + k + '" aria-selected="' + (vui.sec === k) + '" aria-pressed="' + (vui.sec === k) + '">' + l + '</button>').join('') + '</div>';
+    const tabs = '<div class="chips scroll h-tabs" role="group" aria-label="أقسام الصحة">' + SECS.map(([k, l]) => '<button class="chip-btn" data-hsec="' + k + '" aria-pressed="' + (vui.sec === k) + '">' + l + '</button>').join('') + '</div>';
     const body = vui.sec === 'vax' ? vaxView(b, h) : vui.sec === 'visits' ? visitsView(b, h) : vui.sec === 'teeth' ? teethView(b, h) : recordView(b, h);
     return '<header class="band"><div class="wrap">' + BT.ui.topBar(b) +
       '<div class="page-title"><h1>الصحة</h1><p>التطعيمات والزيارات والأسنان والملف الصحي لـ' + esc(b.name) + '</p></div></div></header>' +
@@ -111,7 +111,7 @@ window.BT = window.BT || {};
             (x ? '<small class="ok-t">' + (x.skip ? 'غير مطلوب' : 'أُعطي في ' + esc(BT.fmtDate(BT.parseYmd(x.date))) + (x.place ? ' · ' + esc(x.place) : '')) + '</small>' : '') +
             (d.verify && !x ? '<small class="verify">تأكدوا من هذه الجرعة مع المركز الصحي</small>' : '') + '</span></button></li>';
         }).join('') + '</ul>' +
-        (s !== 'done' && v.doses.filter((d) => !h.vax[d.id] && !d.optional).length > 1 ? '<button class="btn soft block" data-vall="' + v.key + '">' + icon('check') + 'تسجيل كل تطعيمات هذه الزيارة</button>' : '') + '</li>';
+        ((s === 'due' || s === 'late') && v.doses.filter((d) => !h.vax[d.id] && !d.optional).length > 1 ? '<button class="btn soft block" data-vall="' + v.key + '">' + icon('check') + 'تسجيل كل تطعيمات هذه الزيارة</button>' : '') + '</li>';
     }).join('');
     return head +
       '<div class="note" style="margin-top:12px">' + icon('info') + '<span>الجدول حسب وزارة الصحة في مملكة البحرين، وقد يُحدَّث. تأكدوا دائمًا من المواعيد مع المركز الصحي ومن بطاقة تطعيم ' + esc(b.name) + '. ' + (BT.isPreterm(b) ? 'تُعطى التطعيمات حسب العمر الفعلي حتى للمولودين مبكرًا.' : '') + '</span></div>' +

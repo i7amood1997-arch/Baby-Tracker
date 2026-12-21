@@ -55,9 +55,10 @@ window.BT = window.BT || {};
   }
 
   /* ---------- View ---------- */
-  const vui = { period: null, dom: 'all' };
+  const vui = { period: null, dom: 'all', baby: null };
   function view(b) {
     const cur = periodFor(guideDay(b));
+    if (vui.baby !== b.id) { vui.baby = b.id; vui.period = null; } // each baby opens at their own current stage
     if (!vui.period || !PERIODS.includes(vui.period)) vui.period = cur;
     const id = vui.period, months = monthsOf(id), bd = band(months);
     const i = PERIODS.indexOf(id), isCur = id === cur;
@@ -89,7 +90,7 @@ window.BT = window.BT || {};
 
       '<section class="sec" aria-labelledby="ms-h"><div class="sec-h"><h2 id="ms-h">المهارات المتوقعة بحلول ' + title('m' + c).replace('عمر ', 'عمر ') + '</h2>' +
       '<small>' + num(pr.done) + ' من ' + num(pr.total) + '</small></div>' +
-      '<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + pr.total + '" aria-valuenow="' + pr.done + '"><i style="width:' + (pr.done / pr.total * 100).toFixed(0) + '%"></i></div>' +
+      '<div class="meter" role="progressbar" aria-label="المهارات المسجّلة" aria-valuemin="0" aria-valuemax="' + pr.total + '" aria-valuenow="' + pr.done + '"><i style="width:' + (pr.done / pr.total * 100).toFixed(0) + '%"></i></div>' +
       '<p class="hint" style="color:var(--muted);font-size:14px;margin:10px 0 12px">' + tx(b, 'معظم الأطفال (حوالي ٧٥٪) يصلون إلى هذه المهارات بهذا العمر. المسوا أي مهارة عندما {يتقنها|تتقنها} {name} لتسجيل التاريخ.') + '</p>' +
       '<div class="chips scroll" role="group" aria-label="المجال">' + [['all', 'الكل']].concat(doms.map((d) => [d, E().domains[d]])).map(([k, l]) => '<button class="chip-btn" data-dom="' + k + '" aria-pressed="' + (vui.dom === k) + '">' + l + '</button>').join('') + '</div>' +
       (vui.dom === 'all'
@@ -200,7 +201,7 @@ window.BT = window.BT || {};
     const id = periodFor(guideDay(b)), months = monthsOf(id), c = id === 'm36' ? 36 : nextCheck(months), pr = progress(b, c);
     return '<section class="sec" aria-labelledby="x-h"><a class="teaser" href="#expect" style="text-decoration:none;color:inherit">' +
       '<div><p class="g-k">' + title(id) + '</p><h2 id="x-h">ماذا تتوقعون الآن؟</h2><p>' + summary(b, id) + '</p>' +
-      '<p class="teaser-p"><b>' + num(pr.done) + ' من ' + num(pr.total) + '</b> مهارات متوقعة بحلول ' + title('m' + c) + '</p></div>' +
+      '<p class="teaser-p">المهارات المتوقعة بحلول ' + title('m' + c) + ': <b>' + num(pr.done) + ' من ' + num(pr.total) + '</b></p></div>' +
       '<img class="leaf" src="img/sprout.webp" alt="" loading="lazy"></a></section>';
   }
 

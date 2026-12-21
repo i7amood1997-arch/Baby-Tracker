@@ -56,7 +56,9 @@
     L.classList.add('open');
     BT.fixDigits(L);
     document.body.style.overflow = 'hidden';
-    const f = L.querySelector('[autofocus]') || L.querySelector('input,button:not([data-close]),select');
+    const box = L.querySelector('.sheet, .dialog');
+    if (box) box.setAttribute('tabindex', '-1');
+    const f = L.querySelector('[autofocus]') || box;
     if (f && !opts.noFocus) setTimeout(() => f.focus({ preventScroll: true }), 30);
   }
   function closeLayer() {
@@ -133,8 +135,9 @@
 
   function homeView(b) {
     const a = BT.ageInfo(b);
-    const born = BT.fmtDate(a.birth) + (state.settings.hijri ? ' · ' + BT.fmtHijri(a.birth) : '');
-    const time = b.birthTime ? ' · ' + BT.fmtTime(b.birthTime) : '';
+    const nw = (t) => '<span class="nw">' + esc(t) + '</span>'; // keep each date or time on one line
+    const born = nw(BT.fmtDate(a.birth)) + (state.settings.hijri ? ' · ' + nw(BT.fmtHijri(a.birth)) : '');
+    const time = b.birthTime ? ' · ' + nw(BT.fmtTime(b.birthTime)) : '';
     const corrected = a.useCorrected
       ? '<div class="wrap"><div class="corrected">' + icon('sparkle') + '<div><small>العمر المصحَّح (' + g(b, 'وُلد', 'وُلدت') + ' في الأسبوع ' + num(b.gaWeeks) + ')</small>' +
         '<b>' + esc(a.correctedPhrase) + '</b><small>نعتمده لمتابعة النمو والتطور حتى عمر سنتين.</small></div></div></div>'
@@ -149,7 +152,7 @@
       '<div class="hero"><div class="ring">' + ring(a.monthProgress) + '<div class="av">' + avatar(b) + '</div></div>' +
       '<div><p class="age-label">عمر ' + esc(b.name) + ' اليوم</p>' +
       '<h1 class="age">' + esc(a.phrase) + '</h1>' +
-      '<p class="born">' + g(b, 'وُلد', 'وُلدت') + ' في ' + esc(born) + esc(time) + '</p>' +
+      '<p class="born">' + g(b, 'وُلد', 'وُلدت') + ' في ' + born + time + '</p>' +
       '<p class="next">' + icon('sparkle') + esc(nextLine(b, a)) + '</p>' +
       (b.demo ? '<br><span class="demo-tag">بيانات تجريبية</span>' : '') + '</div></div>' +
       '</div></header>' + corrected +
@@ -404,7 +407,7 @@
       '<button class="row" id="st-add"><span class="av" style="display:grid;place-items:center;color:var(--accent)">' + icon('plus') + '</span><span class="grow"><b>إضافة طفل</b></span></button></div>' +
 
       '<p class="group-h">العرض</p><div class="rows">' +
-      '<div class="row static"><span class="grow"><b>شكل الأرقام</b></span><div class="seg" style="width:150px">' + segBtn('digits', 'latn', '123') + segBtn('digits', 'arab', '١٢٣') + '</div></div>' +
+      '<div class="row static"><span class="grow"><b>شكل الأرقام</b></span><div class="seg" style="width:150px">' + segBtn('digits', 'latn', '<span data-keep-digits>123</span>') + segBtn('digits', 'arab', '<span data-keep-digits>١٢٣</span>') + '</div></div>' +
       '<label class="row" for="st-hijri"><span class="grow"><b>التاريخ الهجري</b><small>يظهر بجانب التاريخ الميلادي</small></span><input type="checkbox" class="switch" id="st-hijri"' + (s.hijri ? ' checked' : '') + '></label>' +
       '<div class="row static" style="flex-wrap:wrap"><span class="grow"><b>المظهر</b></span><div class="seg" style="flex:1 1 220px">' + segBtn('theme', 'auto', 'تلقائي') + segBtn('theme', 'light', 'فاتح') + segBtn('theme', 'dark', 'داكن') + '</div></div></div>' +
 

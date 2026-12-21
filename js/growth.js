@@ -164,7 +164,7 @@ window.BT = window.BT || {};
       '<div class="seg range" role="group" aria-label="المدة الظاهرة">' + rangeOpts.map(([v, t]) => '<button type="button" data-range="' + v + '" aria-pressed="' + (String(ui.range) === String(v)) + '">' + t + '</button>').join('') + '</div>' +
       '<p class="readout" id="g-read" aria-live="polite"></p>' +
       '<div class="chart" id="g-chart" role="img" aria-label="منحنى ' + m.label + ' مع خطوط المئين ٣ و١٥ و٥٠ و٨٥ و٩٧"></div>' +
-      '<p class="chart-cap">العمر بالأشهر · المسوا أي نقطة لعرض تفاصيلها' + (BT.isPreterm(b) ? ' · محسوب بالعمر المصحَّح حتى عمر سنتين' : '') + '</p>' +
+      '<p class="chart-cap">العمر بالأشهر' + (valid.length ? ' · المسوا أي نقطة لعرض تفاصيلها' : '') + (BT.isPreterm(b) ? ' · محسوب بالعمر المصحَّح حتى عمر سنتين' : '') + '</p>' +
       (key === 'length' && BT.ageInfo(b).months >= 18 ? '<p class="chart-cap">حتى عمر سنتين يُقاس الطول والطفل مستلقٍ، وبعدها تُقاس القامة وهو واقف، لذلك يظهر انتقال بسيط في المنحنى عند ٢٤ شهرًا.</p>' : '') +
       (valid.length ? '' : '<p class="chart-cap">' + (pts.length ? 'لا تتوفر نقاط يمكن وضعها على المنحنى بعد.' : 'ستظهر قياسات ' + esc(b.name) + ' هنا كنقاط على المنحنى.') + '</p>') +
       '</div></section>' +
@@ -276,7 +276,7 @@ window.BT = window.BT || {};
 
     function draw() {
       if (!el.isConnected) { if (chartObs) chartObs.disconnect(); return; }
-      const W = Math.max(280, el.clientWidth), H = Math.round(Math.min(360, Math.max(260, W * 0.62)));
+      const W = Math.max(200, el.clientWidth), H = Math.round(Math.min(360, Math.max(260, W * 0.62)));
       const { s, X, inRange: _r } = chartSvg(b, key, R, W, H, ui.sel);
       el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + s + '</svg>';
       const svg = el.firstChild;
