@@ -73,6 +73,10 @@ img { max-width: 100%; display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+/* Installed app: the status bar sits on the app's own colour. A fixed strip keeps it
+   that colour while the page scrolls, so the clock never sits on white content. */
+body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top, 0px); background: var(--band); z-index: 30; pointer-events: none; }
+
 /* ---------- Layout ---------- */
 #app { min-height: 100%; padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom, 0px)); }
 #app.bare { padding-bottom: 0; }
@@ -82,7 +86,7 @@ img { max-width: 100%; display: block; }
 .sec-h small { color: var(--muted); font-size: 14px; }
 
 /* ---------- Band (top of every screen) ---------- */
-.band { background: var(--band); color: var(--band-ink); padding-top: max(12px, env(safe-area-inset-top, 0px)); border-radius: 0 0 32px 32px; position: relative; overflow: hidden; }
+.band { background: var(--band); color: var(--band-ink); padding-top: max(12px, calc(env(safe-area-inset-top, 0px) + 6px)); border-radius: 0 0 32px 32px; position: relative; overflow: hidden; }
 .band::after { /* soft hill shapes at the bottom of the band */
   content: ''; position: absolute; inset: auto -10% -60px -10%; height: 120px;
   background: radial-gradient(60% 100% at 30% 100%, var(--band-soft) 0 60%, transparent 61%),
