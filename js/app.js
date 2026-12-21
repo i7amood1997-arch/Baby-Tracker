@@ -7,7 +7,7 @@
 
   /* ---------- State ---------- */
   const DEFAULTS = { id: 'settings', digits: 'latn', hijri: true, theme: 'auto', activeBabyId: null };
-  const state = BT.state = { babies: [], growth: [], days: [], timers: [], milestones: [], settings: { ...DEFAULTS } };
+  const state = BT.state = { babies: [], growth: [], days: [], timers: [], milestones: [], health: [], settings: { ...DEFAULTS } };
   const ui = { tab: 'home', draft: null, step: 0, editingId: null, welcome: false };
   const TABS = ['home', 'log', 'patterns', 'growth', 'expect', 'health'];
 
@@ -162,6 +162,7 @@
       BT.log.homeToday(b) + '</section>' +
       BT.expect.homeCard(b) +
       '</div>' +
+      BT.health.homeCard(b) +
       BT.growth.homeCard(b) +
       '<section class="sec" aria-labelledby="b-h"><div class="sec-h"><h2 id="b-h">عند الولادة</h2>' +
       '<button class="btn ghost" style="min-height:40px;padding:0 14px;font-size:15px" id="edit-active">' + icon('edit') + 'تعديل</button></div>' +
@@ -172,34 +173,7 @@
       disclaimer + '</main>';
   }
 
-  function leafArt() {
-    return '<svg class="leaf" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="var(--bg)"/>' +
-      '<path d="M40 62V34" stroke="var(--sage)" stroke-width="3.5" stroke-linecap="round"/>' +
-      '<path d="M40 40c-2-10-10-14-18-12 0 8 7 14 18 12z" fill="var(--sage)"/>' +
-      '<path d="M40 34c2-9 9-13 17-11 0 8-7 13-17 11z" fill="var(--sage)" opacity=".7"/></svg>';
-  }
 
-  /* ---------- Placeholder tabs ---------- */
-  const COMING = {
-    health: { title: 'الصحة', sub: 'التطعيمات والزيارات والأسنان', icon: 'health',
-      items: ['جدول التطعيمات الوطني في مملكة البحرين مع المواعيد المستحقة', 'زيارات الطبيب والأسئلة التي تريدون طرحها', 'بطاقة الحالات الطارئة والاتصال بالرقم 999'] },
-  };
-  function comingView(tab, b) {
-    const c = COMING[tab];
-    return '<header class="band"><div class="wrap">' + topBar(b) +
-      '<div class="page-title"><h1>' + c.title + '</h1><p>' + c.sub + '</p></div></div></header>' +
-      '<main class="wrap"><section class="sec coming">' +
-      '<div class="art">' + comingArt(c.icon) + '</div>' +
-      '<h2>نجهّز هذا القسم</h2><p>سيكون متاحًا قريبًا، وسيعمل مع ملف ' + esc(b.name) + ' مباشرة.</p>' +
-      '<ul class="list">' + c.items.map((t) => '<li>' + icon('check') + '<span>' + num(t) + '</span></li>').join('') + '</ul>' +
-      '</section>' + disclaimer + '</main>';
-  }
-  function comingArt(name) {
-    return '<svg viewBox="0 0 168 120" aria-hidden="true"><ellipse cx="84" cy="108" rx="62" ry="8" fill="var(--card2)"/>' +
-      '<rect x="34" y="14" width="100" height="86" rx="26" fill="var(--sage-soft)"/>' +
-      '<g transform="translate(60 33) scale(2)" fill="none" stroke="var(--sage)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-      icon(name).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g></svg>';
-  }
 
   /* ---------- Welcome (first run) ---------- */
   function welcomeView() {
@@ -398,6 +372,7 @@
     state.growth = state.growth.filter((g) => g.babyId !== id);
     await BT.log.removeBaby(id);
     await BT.expect.removeBaby(id);
+    await BT.health.removeBaby(id);
     if (state.settings.activeBabyId === id) await saveSettings({ activeBabyId: state.babies[0] ? state.babies[0].id : null });
     toast('حُذف ملف ' + b.name + '.');
     render();
@@ -461,21 +436,22 @@
       const ok = await confirmDlg({ title: 'مسح كل البيانات؟', text: 'ستُحذف ملفات كل الأطفال وكل ما سُجّل لهم وإعداداتكم نهائيًا، ولا يمكن التراجع.', ok: 'مسح كل شيء', danger: true });
       if (!ok) return;
       try { await BT.store.clear(); } catch (e) { toast('تعذّر المسح. حاولوا مرة أخرى.'); return; }
-      state.babies = []; state.growth = []; state.days = []; state.timers = []; state.milestones = []; state.settings = { ...DEFAULTS }; applyTheme();
+      state.babies = []; state.growth = []; state.days = []; state.timers = []; state.milestones = []; state.health = []; state.settings = { ...DEFAULTS }; applyTheme();
       ui.welcome = true; toast('مُسحت كل البيانات.'); render();
     };
   }
 
   async function loadDemo() {
     const add = BT.demo.make().filter((d) => !state.babies.some((b) => b.id === d.id));
-    const recs = BT.demo.growth(add), days = BT.demo.days(add), ms = BT.demo.milestones(add);
+    const recs = BT.demo.growth(add), days = BT.demo.days(add), ms = BT.demo.milestones(add), hs = BT.demo.health(add);
     try {
       for (const b of add) await BT.store.put('babies', b);
       for (const r of recs) await BT.store.put('growth', r);
       for (const d of days) await BT.store.put('days', d);
       for (const m of ms) await BT.store.put('milestones', m);
+      for (const x of hs) await BT.store.put('health', x);
     } catch (e) { return; }
-    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.milestones.push(...ms); sortBabies();
+    state.babies.push(...add); state.growth.push(...recs); state.days.push(...days); state.milestones.push(...ms); state.health.push(...hs); sortBabies();
     await saveSettings({ activeBabyId: add[0] ? add[0].id : state.settings.activeBabyId });
     ui.welcome = false;
     toast('أُضيفت بيانات تجريبية.');
@@ -486,7 +462,7 @@
     const demoG = state.growth.filter((r) => r.demo);
     try {
       for (const r of demoG) await BT.store.remove('growth', r.id);
-      for (const b of demo) { await BT.log.removeBaby(b.id); await BT.expect.removeBaby(b.id); await BT.store.remove('babies', b.id); }
+      for (const b of demo) { await BT.log.removeBaby(b.id); await BT.expect.removeBaby(b.id); await BT.health.removeBaby(b.id); await BT.store.remove('babies', b.id); }
     } catch (e) { return; }
     state.growth = state.growth.filter((r) => !r.demo);
     state.babies = state.babies.filter((b) => !b.demo);
@@ -520,7 +496,8 @@
     }
     nav.hidden = false;
     app.classList.remove('bare');
-    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : comingView(ui.tab, b);
+    app.innerHTML = ui.tab === 'home' ? homeView(b) : ui.tab === 'growth' ? BT.growth.view(b) : ui.tab === 'log' ? BT.log.view(b) : ui.tab === 'patterns' ? BT.insights.view(b) : ui.tab === 'expect' ? BT.expect.view(b) : BT.health.view(b);
+    if (ui.tab === 'health') BT.health.mount(b);
     if (ui.tab === 'expect') BT.expect.mount(b);
     if (ui.tab === 'patterns') BT.insights.mount(b);
     if (ui.tab === 'growth') BT.growth.mount(b);
@@ -536,7 +513,6 @@
     const sw = $('#switch'); if (sw) sw.onclick = openSwitcher;
     $('#open-settings').onclick = openSettings;
     const ea = $('#edit-active'); if (ea) ea.onclick = () => openBabyForm(b.id);
-    $$('[data-soon]').forEach((x) => (x.onclick = () => toast('هذه الميزة قيد الإعداد وستتوفر قريبًا.')));
     BT.fixDigits(app);
     if (!keepLayer && !layer().classList.contains('open')) document.title = 'نَمَا · ' + b.name;
   }
@@ -554,7 +530,8 @@
   async function boot(saved) {
     await BT.store.init();
     try {
-      const [babies, meta, growth, days, timers, ms] = await Promise.all(['babies', 'meta', 'growth', 'days', 'timers', 'milestones'].map((c) => BT.store.list(c)));
+      const [babies, meta, growth, days, timers, ms, hs] = await Promise.all(['babies', 'meta', 'growth', 'days', 'timers', 'milestones', 'health'].map((c) => BT.store.list(c)));
+      state.health = hs.filter((h) => h && h.id && h.babyId && h.vax);
       state.milestones = ms.filter((m) => m && m.id && m.babyId && m.mid && BT.parseYmd(m.date));
       state.days = days.filter((d) => d && d.id && d.babyId && Array.isArray(d.events));
       state.timers = timers.filter((t) => t && t.id && t.babyId && t.start);

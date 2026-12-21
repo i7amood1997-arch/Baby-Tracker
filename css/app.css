@@ -513,6 +513,71 @@ input[type=date].input, input[type=time].input { direction: rtl; text-align: sta
 .teaser .g-k { color: var(--sage); font-weight: 600; }
 .teaser-p { margin-top: 10px !important; color: var(--ink) !important; font-size: 14px; }
 
+
+/* ---------- Health (Stage 6) ---------- */
+.sos-card { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; cursor: pointer; text-align: start; border-radius: var(--r); padding: 14px 16px; background: var(--danger-soft); color: var(--danger); }
+.sos-card .grow { flex: 1; }
+.sos-card small { display: block; color: var(--ink); opacity: .75; font-size: 14px; }
+.sos-num { font-size: 24px; font-weight: 700; }
+.h-tabs { margin-top: 18px; }
+.vax-next { border-radius: var(--r); padding: 18px 20px; background: var(--card); }
+.vax-next.due { background: var(--accent-soft); }
+.vax-next.late { background: var(--warn-soft); }
+.vax-next.ok { background: var(--sage-soft); }
+.vax-next h2 { font-size: 26px; }
+.vax-names { font-weight: 600; margin-top: 6px; direction: ltr; text-align: right; }
+.warn-t { color: var(--warn); font-weight: 500; margin-top: 8px; }
+.vlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.vvisit { background: var(--card); border-radius: var(--r); padding: 14px; }
+.vvisit.later { opacity: .9; }
+.vv-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.vv-h .grow { flex: 1; }
+.vv-h small { display: block; color: var(--muted); font-size: 14px; }
+.pill { font-size: 13px; font-weight: 600; padding: 3px 12px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--sage-soft); color: var(--sage); }
+.pill.due { background: var(--accent-soft); color: var(--accent); }
+.pill.late { background: var(--warn-soft); color: var(--warn); }
+.pill.later { background: var(--card2); color: var(--muted); }
+.vvisit ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.dose { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: start; border: 0; background: var(--bg); border-radius: 14px; padding: 10px 12px; cursor: pointer; }
+.dose .grow { flex: 1; }
+.dose b { font-size: 15px; font-weight: 600; }
+.dose small { display: block; color: var(--muted); font-size: 13px; }
+.dose .tick { margin-top: 2px; }
+.dose.done .tick { background: var(--sage); border-color: var(--sage); color: var(--bg); }
+.dose.skip { opacity: .6; }
+.dose .ok-t { color: var(--sage); font-weight: 500; }
+.dose .verify { color: var(--warn); }
+.vax-home { display: flex; align-items: center; gap: 12px; border-radius: var(--r); padding: 14px 16px; background: var(--card); text-decoration: none; color: inherit; }
+.vax-home.due { background: var(--accent-soft); }
+.vax-home.late { background: var(--warn-soft); }
+.vax-home .grow { flex: 1; }
+.vax-home small { display: block; color: var(--muted); font-size: 13px; }
+.vax-home > .ic { color: var(--muted); }
+.q-add { display: flex; gap: 8px; }
+.q-add .input { flex: 1; }
+.q-add .btn { flex: none; padding: 0 16px; }
+.ms.q { cursor: default; }
+.ms.q .tick { background: none; cursor: pointer; padding: 0; color: var(--bg); }
+.ms.q.done .tick { background: var(--sage); border-color: var(--sage); }
+.ms.q.done .grow { color: var(--muted); text-decoration: line-through; }
+.icon-btn.sm { width: 40px; height: 40px; background: transparent; color: var(--muted); }
+.sm-btn { min-height: 40px; padding: 0 14px; font-size: 15px; }
+.teeth-card { padding: 12px; }
+.teeth { width: 100%; max-width: 420px; display: block; margin: 0 auto; direction: ltr; }
+.teeth .tk { fill: var(--muted); font: 500 11px var(--font); }
+.tooth { cursor: pointer; outline: none; }
+.tooth circle { fill: var(--bg); stroke: var(--line); stroke-width: 2; transition: fill .2s; }
+.tooth path { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tooth.on circle { fill: var(--sage); stroke: var(--sage); }
+.tooth:focus-visible circle { stroke: var(--accent); stroke-width: 3; }
+.call999 { display: flex; align-items: center; gap: 12px; border-radius: var(--r); padding: 16px; background: var(--danger); color: #fff; text-decoration: none; }
+.call999 span { flex: 1; }
+.call999 small { display: block; opacity: .9; font-size: 14px; }
+.call999 .n { font-size: 30px; }
+.sos-list { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
+textarea.input { resize: vertical; min-height: 100px; line-height: 1.6; }
+
 @media (min-width: 900px) {
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
 }

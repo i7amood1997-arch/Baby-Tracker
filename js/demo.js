@@ -118,5 +118,26 @@ window.BT = window.BT || {};
     });
     return out;
   }
-  BT.demo = { make, growth, days, milestones };
+  /* Health records: vaccines given on time (the visit just due is left open), a couple
+     of doctor visits, a question, teeth that have come in, and one past cold. */
+  function health(babies) {
+    return babies.map((b) => {
+      const birth = BT.parseYmd(b.birthDate), today = BT.today(), r = { id: b.id, babyId: b.id, vax: {}, visits: [], questions: [], teeth: {}, allergies: [], illnesses: [], meds: [], demo: true };
+      const on = (days) => BT.ymd(new Date(birth.getFullYear(), birth.getMonth(), birth.getDate() + days));
+      BT.VACCINES.visits.forEach((v) => {
+        const due = BT.addMonths(birth, v.months);
+        if (BT.dayDiff(due, today) > 10) v.doses.forEach((d) => { if (!d.optional) r.vax[d.id] = { date: BT.ymd(new Date(due.getFullYear(), due.getMonth(), due.getDate() + 2)), place: 'المركز الصحي', note: '' }; });
+      });
+      r.visits.push({ id: 'dv1', date: on(14), who: 'المركز الصحي', reason: 'checkup', notes: 'فحص الأسبوعين: الوزن جيد، والسرة نظيفة.' });
+      if (BT.dayDiff(birth, today) > 70) r.visits.push({ id: 'dv2', date: on(62), who: 'المركز الصحي', reason: 'vaccine', notes: 'تطعيمات الشهر الثاني. حرارة خفيفة في المساء زالت في اليوم التالي.' });
+      if (b.id === 'demo-layan') r.questions.push({ id: 'q1', text: 'متى نبدأ الطعام الصلب؟', done: false }, { id: 'q2', text: 'هل تحتاج فيتامين د؟', done: true });
+      if (b.id === 'demo-yousif') {
+        BT.health.TEETH.forEach((t) => { const [lo, hi] = BT.health.ERUPT[t.jaw][t.n]; const m = (lo + hi) / 2; if (m < 26) r.teeth[t.id] = on(Math.round(m * 30.4) + (t.side === 'l' ? 5 : 0)); });
+        const s = new Date(today); s.setDate(s.getDate() - 40); const e = new Date(today); e.setDate(e.getDate() - 34);
+        r.illnesses.push({ id: 'il1', name: 'نزلة برد', start: BT.ymd(s), end: BT.ymd(e), notes: 'سعال خفيف وسيلان أنف' });
+      }
+      return r;
+    });
+  }
+  BT.demo = { make, growth, days, milestones, health };
 })(window.BT);
