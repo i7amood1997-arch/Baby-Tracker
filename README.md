@@ -26,7 +26,10 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
   milestone checklists with date, note and photo, sleep and feeding by age, what's next,
   play ideas, when to call the doctor, an achievements timeline and a home card. All
   wording follows the baby's sex.
-- [ ] Stage 6 – Health (Bahrain MOH vaccination schedule)
+- [x] **Stage 6 – Health:** Bahrain MOH vaccination schedule (checked against the
+  Ministry's published table) with due / overdue status and per-dose or per-visit recording,
+  doctor visits and questions for the next visit, primary-teeth chart, allergies, illnesses
+  and medicines, an emergency card with tap-to-call 999, next vaccine on the home screen.
 - [ ] Stage 7 – Reminders, journal, backup, PWA, final polish
 
 ## Files
@@ -43,6 +46,8 @@ Plain HTML/CSS/JS, no build step and no backend. Open `index.html` or serve the 
 - `js/insights.js` – patterns view: statistics, observations, sleep timeline, trend bars
 - `js/data/expect.js` – age guide content and milestone lists (with sources)
 - `js/expect.js` – ماذا أتوقع tab, milestone checklist and achievements
+- `js/data/vaccines-bh.js` – Bahrain MOH childhood vaccination schedule (with source)
+- `js/health.js` – الصحة tab: vaccinations, visits, teeth, health record, emergency card
 - `js/demo.js` – sample babies and measurements (flagged `demo: true`)
 - `js/app.js` – screens, forms, settings, router
 

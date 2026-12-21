@@ -115,6 +115,7 @@ window.BT = window.BT || {};
     }).join('');
     return head +
       '<div class="note" style="margin-top:12px">' + icon('info') + '<span>الجدول حسب وزارة الصحة في مملكة البحرين، وقد يُحدَّث. تأكدوا دائمًا من المواعيد مع المركز الصحي ومن بطاقة تطعيم ' + esc(b.name) + '. ' + (BT.isPreterm(b) ? 'تُعطى التطعيمات حسب العمر الفعلي حتى للمولودين مبكرًا.' : '') + '</span></div>' +
+      (BT.ageInfo(b).months >= 5 && BT.ageInfo(b).months < 60 && V().flu ? '<div class="note sage" style="margin-top:10px">' + icon('info') + '<span>' + esc(V().flu) + '</span></div>' : '') +
       '<section class="sec"><div class="sec-h"><h2>جدول التطعيمات</h2><small>' + num(given) + ' من ' + num(total) + ' جرعة</small></div><ol class="vlist">' + visits + '</ol></section>' +
       '<p class="chart-cap">المصدر: ' + esc(V().source) + '.</p>';
   }
